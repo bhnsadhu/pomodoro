@@ -1,25 +1,35 @@
-# Still privacy
+# pomo privacy
 
-Still is a local Pomodoro timer. It does not require an account and has no backend, analytics, advertising, or tracking SDKs.
+pomo is a local Pomodoro timer. It has no account system, backend, analytics, advertising, or tracking SDKs.
 
-## What stays on your device
+## Native macOS app
 
-Your tasks, selected task, timer state, preferences, and completed focus sessions are stored in the browser. Completed sessions include the task title, session duration, and start and completion times. The extension uses `chrome.storage.local`. The browser preview uses `localStorage` for its own origin.
+The app stores your timer state, tasks, preferences, and completed focus sessions in your macOS user preferences, under the `com.bhanusadhu.pomo` app domain. The saved workspace uses the key `pomo.native.workspace.v1`. A completed session includes its task title, duration, and start and completion times.
 
-Nothing is uploaded or synced between devices. The extension does not read page contents, browsing history, or the URLs you visit. It does not inject scripts into websites.
+The app does not upload this data or sync it to other devices. It does not read your browsing history, inspect other apps, or request Accessibility or Screen Recording permission.
 
-## Permissions
+Optional notifications use macOS local notifications. Permission is requested only when you enable notifications in pomo. The operating system controls where alerts appear. Launch at login is also optional and changes only when you choose it in the app; building or copying the app does not register a login item.
 
-- **Storage** saves your timer, tasks, settings, and session history locally.
-- **Alarms** schedules the next timer transition and refreshes the toolbar badge while a timer runs.
-- **Notifications**, if you choose to allow them, displays a notification when a session ends. The operating system may show these on its notification surfaces. You can turn them off in Still or browser settings.
+Export opens a save dialog and writes a JSON copy to the location you choose. It does not upload the file. Clearing history removes completed sessions while keeping tasks and preferences. Removing the app bundle does not automatically erase its saved macOS preferences.
 
-## Your controls
+## Browser companion
 
-You can download your tasks, settings, and history as a JSON file. Exports are saved to your device; Still does not upload them. You can delete individual tasks and clear completed tasks. Clearing session history removes the saved focus records and their task titles. Removing the extension deletes its local extension data. Clearing site data deletes the browser preview's separate local data.
+The Chrome extension stores its own timer, tasks, preferences, and history in `chrome.storage.local`. The browser preview uses `localStorage` for its own origin. Both keep their data locally, without Chrome Sync or a server.
 
-The browser preview and the installed extension have separate storage. Reinstalling the extension or clearing browser data can erase your history. Still does not keep a backup on a server.
+The extension does not read page contents, browsing history, or the URLs you visit. It does not inject scripts into websites.
+
+Its permissions are:
+
+- **Storage** to save the workspace locally.
+- **Alarms** to schedule timer transitions and update the toolbar badge.
+- **Notifications**, only if you allow them, to display completion alerts.
+
+The browser version can export a JSON copy to your device. You can delete individual tasks, clear completed tasks, and clear session history. Removing the extension deletes its extension data. Clearing site data deletes the preview's local data.
+
+## Separate workspaces
+
+The macOS app, Chrome extension, and browser preview each have separate storage. They do not share or sync tasks, settings, or history. There is no server backup or import flow.
 
 ## External links
 
-Opening the repository or another external link leaves Still and is subject to the destination's privacy practices.
+Opening the repository or another external link leaves pomo and is subject to the destination's privacy practices.
