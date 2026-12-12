@@ -4,7 +4,7 @@ pomo runs in the macOS menu bar. The native app requires macOS 13 or later. The 
 
 ## Use the prepared app
 
-[Download the Apple silicon build](https://github.com/bhnsadhu/pomodoro/releases/download/v1.0.0/pomo-macos.zip).
+[Download the Apple silicon build](https://github.com/bhnsadhu/pomodoro/releases/latest/download/pomo-macos.zip).
 
 1. If using `release/pomo-macos.zip`, extract it to reveal `pomo.app`.
 2. Move `pomo.app` into your user Applications folder, `~/Applications`, or the system Applications folder.
@@ -47,6 +47,8 @@ ditto release/pomo.app "$HOME/Applications/pomo.app"
 The defaults are 25 minutes of focus, a 5-minute short break, and a 15-minute long break after four completed focus sessions. Press Start focus to begin immediately. Tasks and Activity are available from the more menu; adding a task is optional. Pause preserves the remaining time; Reset restarts the current mode; Skip moves on without recording unfinished work.
 
 The countdown can appear beside the menu bar icon while a timer is running or paused. Closing the panel leaves the app and timer running. Right-click the menu bar icon for quick timer actions and Quit.
+
+The icon starts toward the right so it stays clear of a MacBook's notch. Hold Command and drag it to choose another position; pomo remembers your placement. Opening pomo again from Applications reveals the timer panel instead of adding another icon.
 
 Durations, daily goal, long-break cadence, automatic starts, appearance, sound, and countdown visibility are configurable. Duration changes apply immediately to an idle timer and to the next interval if one is already running or paused.
 

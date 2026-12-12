@@ -366,7 +366,7 @@ private struct PreferencesPanel: View {
                     Spacer()
                     Button("Clear history", role: .destructive) { confirmClear = true }.buttonStyle(.plain).font(.system(size: 11)).disabled(store.state.sessions.isEmpty)
                 }
-                Text("pomo 1.0.0").font(.system(size: 10)).foregroundStyle(.secondary).padding(.top, 5)
+                Text("pomo 1.0.1").font(.system(size: 10)).foregroundStyle(.secondary).padding(.top, 5)
             }.padding(22)
         }.alert("Clear session history?", isPresented: $confirmClear) {
             Button("Keep history", role: .cancel) { }

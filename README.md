@@ -2,7 +2,7 @@
 
 **A Pomodoro timer in your Mac menu bar, with tasks and local session history.**
 
-**[Download for macOS →](https://github.com/bhnsadhu/pomodoro/releases/download/v1.0.0/pomo-macos.zip)** · Apple silicon · macOS 13 or later
+**[Download for macOS →](https://github.com/bhnsadhu/pomodoro/releases/latest/download/pomo-macos.zip)** · Apple silicon · macOS 13 or later
 
 [Installation and source build](docs/INSTALL.md)
 

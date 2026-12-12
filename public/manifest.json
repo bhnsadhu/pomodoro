@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "pomo — Focus workspace",
   "short_name": "pomo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A focused Pomodoro timer with tasks, session history, and a shared popup and workspace. Private, offline, and distraction-free.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms"],

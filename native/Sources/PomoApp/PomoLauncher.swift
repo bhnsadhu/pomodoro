@@ -32,6 +32,14 @@ struct PomoLauncher {
             catch { fputs("Could not save preview.\n", stderr); exit(1) }
             return
         }
+        if let identifier = Bundle.main.bundleIdentifier,
+           let existing = NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+            .min(by: { $0.processIdentifier < $1.processIdentifier }),
+           existing.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+           let url = existing.bundleURL {
+            NSWorkspace.shared.open(url)
+            return
+        }
         application.setActivationPolicy(.accessory)
         let delegate = PomoAppDelegate()
         application.delegate = delegate
@@ -47,7 +55,15 @@ final class PomoAppDelegate: NSObject, NSApplicationDelegate {
     private var subscriptions = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let autosaveName = "pomo.timer"
+        let positionKey = "NSStatusItem Preferred Position \(autosaveName)"
+        // Seed AppKit's saved position once so new installs start clear of the notch.
+        // After that, preserve the position chosen by dragging the menu bar icon.
+        if UserDefaults.standard.object(forKey: positionKey) == nil {
+            UserDefaults.standard.set(0.0, forKey: positionKey)
+        }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.autosaveName = autosaveName
         statusItem = item
         if let button = item.button {
             let image = NSImage(systemSymbolName: "timer", accessibilityDescription: "pomo")
@@ -62,6 +78,38 @@ final class PomoAppDelegate: NSObject, NSApplicationDelegate {
         popover.contentViewController = NSHostingController(rootView: PomoPanel(store: store))
         store.$now.combineLatest(store.$state).sink { [weak self] now, state in self?.updateStatus(state: state, now: now) }.store(in: &subscriptions)
         updateStatus()
+        if let flag = CommandLine.arguments.firstIndex(of: "--diagnose-menu-bar"), CommandLine.arguments.count > flag + 1 {
+            let path = CommandLine.arguments[flag + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                self?.writeMenuBarDiagnostics(to: path)
+            }
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPopover()
+        return true
+    }
+
+    private func writeMenuBarDiagnostics(to path: String) {
+        guard let item = statusItem, let window = item.button?.window else { return }
+        let diagnostic: [String: Any] = [
+            "pid": ProcessInfo.processInfo.processIdentifier,
+            "autosaveName": item.autosaveName ?? "",
+            "itemVisible": item.isVisible,
+            "windowVisible": window.isVisible,
+            "frame": NSStringFromRect(window.frame),
+            "screens": NSScreen.screens.map { screen in [
+                "frame": NSStringFromRect(screen.frame),
+                "menuBarRightArea": screen.auxiliaryTopRightArea.map(NSStringFromRect) ?? "",
+            ] },
+        ]
+        do {
+            let data = try JSONSerialization.data(withJSONObject: diagnostic, options: [.prettyPrinted, .sortedKeys])
+            try data.write(to: URL(fileURLWithPath: path), options: .atomic)
+        } catch {
+            NSLog("Could not write menu bar diagnostics: %@", error.localizedDescription)
+        }
     }
 
     private func updateStatus(state: PomoCore.FocusState? = nil, now: Date? = nil) {
@@ -88,14 +136,16 @@ final class PomoAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func togglePopover() {
-        guard let button = statusItem?.button else { return }
         if NSApp.currentEvent?.type == .rightMouseUp { showContextMenu(); return }
         if popover.isShown { popover.performClose(nil) }
-        else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
-            popover.contentViewController?.view.window?.makeKey()
-        }
+        else { showPopover() }
+    }
+
+    private func showPopover() {
+        guard let button = statusItem?.button, !popover.isShown else { return }
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+        popover.contentViewController?.view.window?.makeKey()
     }
 
     private func showContextMenu() {
