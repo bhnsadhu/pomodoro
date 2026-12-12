@@ -28,3 +28,18 @@ jobs:
         with:
           name: browser-test-results
           path: test-results/
+  native:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: swift test --package-path native
+      - run: bash scripts/build-mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pomo-macos
+          path: release/pomo-macos.zip
