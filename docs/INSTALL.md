@@ -44,7 +44,7 @@ ditto release/pomo.app "$HOME/Applications/pomo.app"
 
 ## Your first session
 
-The defaults are 25 minutes of focus, a 5-minute short break, and a 15-minute long break after four completed focus sessions. Add a task or begin an open focus session. Pause preserves the remaining time; Reset restarts the current mode; Skip moves on without recording unfinished work.
+The defaults are 25 minutes of focus, a 5-minute short break, and a 15-minute long break after four completed focus sessions. Press Start focus to begin immediately. Tasks and Activity are available from the more menu; adding a task is optional. Pause preserves the remaining time; Reset restarts the current mode; Skip moves on without recording unfinished work.
 
 The countdown can appear beside the menu bar icon while a timer is running or paused. Closing the panel leaves the app and timer running. Right-click the menu bar icon for quick timer actions and Quit.
 

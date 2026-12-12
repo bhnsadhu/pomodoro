@@ -7,7 +7,7 @@
 [Installation and source build](docs/INSTALL.md)
 
 <p align="center">
-  <img src="docs/screenshots/native-dark.png" width="360" alt="pomo's native macOS panel in dark mode, with focus and break controls, a circular timer, task selection, and today's progress">
+  <img src="docs/screenshots/native-dark.png" width="360" alt="pomo's native macOS panel in dark mode, with focus and break controls, a circular timer, a start button, and today's progress">
 </p>
 
 The native panel is rendered from the app's SwiftUI view. A separate [browser companion](docs/BROWSER.md) is included for Chrome.
@@ -23,7 +23,7 @@ pomo places the countdown and its controls in the macOS menu bar. Tasks, breaks,
 ## How it works
 
 1. **Open the menu bar panel.** Choose focus, a short break, or a long break.
-2. **Choose a task.** Add something to work on, select an existing task, or start an open session.
+2. **Choose a task, if you want.** Open Tasks from the more menu, or start focusing immediately.
 3. **Start focusing.** Close the panel and keep working. The menu bar can show the time remaining.
 4. **Take the next break.** Completed focus sessions count toward your daily goal and long-break cycle.
 5. **Adjust your rhythm.** Change durations, appearance, sound, notification preferences, or launch at login.

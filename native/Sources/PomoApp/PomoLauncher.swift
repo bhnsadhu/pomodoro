@@ -14,11 +14,11 @@ struct PomoLauncher {
             let path = CommandLine.arguments[flag + 1]
             let store = PomoStore(preview: true)
             let view = NSHostingView(rootView: PomoPanel(store: store).environment(\.colorScheme, .dark))
-            let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 360, height: 636), styleMask: [.borderless], backing: .buffered, defer: false)
+            let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 360, height: 528), styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: .darkAqua)
             window.contentView = view
-            view.frame = NSRect(x: 0, y: 0, width: 360, height: 636)
+            view.frame = NSRect(x: 0, y: 0, width: 360, height: 528)
             view.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: Date().addingTimeInterval(0.2))
             guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {

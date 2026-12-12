@@ -33,7 +33,7 @@ struct PomoPanel: View {
             Rectangle().fill(PomoColor.line(scheme)).frame(height: 1)
             footer
         }
-        .frame(width: 360, height: 636)
+        .frame(width: 360, height: 528)
         .background(PomoColor.background(scheme))
         .foregroundStyle(.primary)
         .tint(PomoColor.accent)
@@ -62,6 +62,10 @@ struct PomoPanel: View {
                     .padding(.trailing, 8)
             }
             Menu {
+                Button("Tasks…") { page = .tasks }
+                Button("Activity…") { page = .activity }
+                Button("Settings…") { page = .settings }
+                Divider()
                 Button("About pomo") { store.message = "pomo 1.0 · A private focus timer. Your tasks and sessions stay on this Mac." }
                 Button("Source on GitHub") { NSWorkspace.shared.open(URL(string: "https://github.com/bhnsadhu/pomodoro")!) }
                 Divider()
@@ -79,7 +83,7 @@ struct PomoPanel: View {
                 modeButton(.longBreak, "Long break")
             }.padding(3).background(PomoColor.surface(scheme), in: RoundedRectangle(cornerRadius: 7))
             Spacer(minLength: 10)
-            NativeDial(store: store).frame(width: 246, height: 246)
+            NativeDial(store: store).frame(width: 230, height: 230)
             Spacer(minLength: 8)
             HStack(spacing: 19) {
                 iconButton("arrow.counterclockwise", "Reset timer", action: { store.reset() })
@@ -96,16 +100,8 @@ struct PomoPanel: View {
                 }.buttonStyle(PressStyle()).keyboardShortcut(.space, modifiers: [])
                 iconButton("forward.end", "Skip session", action: { store.skip() })
             }
-            HStack(spacing: 9) {
-                HStack(spacing: 4) {
-                    ForEach(0..<store.state.preferences.longBreakEvery, id: \.self) { index in
-                        Circle().fill(index < store.state.cycleCount % store.state.preferences.longBreakEvery ? PomoColor.accent : PomoColor.line(scheme)).frame(width: 6, height: 6)
-                    }
-                }.accessibilityHidden(true)
-                Text(store.state.mode == .longBreak ? "Cycle complete" : "\(store.state.preferences.longBreakEvery - store.state.cycleCount % store.state.preferences.longBreakEvery) sessions to a long break")
-                    .font(.system(size: 10)).foregroundStyle(.secondary)
-            }.padding(.top, 19)
-            Spacer(minLength: 18)
+            if !store.openTasks.isEmpty || store.activeTitle != nil {
+                Spacer(minLength: 16)
             Menu {
                 Button("Open focus session") { store.selectTask(nil) }
                 if !store.openTasks.isEmpty { Divider() }
@@ -126,6 +122,7 @@ struct PomoPanel: View {
                     .background(PomoColor.surface(scheme), in: RoundedRectangle(cornerRadius: 7))
                     .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(PomoColor.line(scheme)))
             }.menuStyle(.borderlessButton).menuIndicator(.hidden).help(store.activeTitle ?? "Choose a task for this session")
+            }
         }.padding(.horizontal, 22).padding(.vertical, 18)
     }
 
@@ -145,17 +142,15 @@ struct PomoPanel: View {
             Circle().fill(PomoColor.accent).frame(width: 4, height: 4)
             Text("\(store.today.sessions) / \(store.state.preferences.dailyGoal) today").font(.system(size: 10)).foregroundStyle(.secondary)
             Spacer()
-            footerButton(.tasks, "checklist", "Tasks")
-            footerButton(.activity, "chart.bar.xaxis", "Activity")
-            footerButton(.settings, "slider.horizontal.3", "Settings")
+            Button { page = page == .settings ? .focus : .settings } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 11))
+                    Text(page == .settings ? "Back to timer" : "Settings").font(.system(size: 10))
+                }.foregroundStyle(.secondary).padding(.vertical, 8)
+            }.buttonStyle(.plain).accessibilityLabel(page == .settings ? "Back to timer" : "Settings")
         }.padding(.horizontal, 20).frame(height: 42)
     }
-    private func footerButton(_ target: PanelPage, _ icon: String, _ title: String) -> some View {
-        Button { page = page == target ? .focus : target } label: {
-            Image(systemName: icon).font(.system(size: 13)).foregroundStyle(page == target ? Color.primary : Color.secondary).frame(width: 28, height: 28)
-                .background(page == target ? PomoColor.surface(scheme) : .clear, in: RoundedRectangle(cornerRadius: 5))
-        }.buttonStyle(.plain).help(title).accessibilityLabel(title)
-    }
+
 }
 
 private struct PressStyle: ButtonStyle {
@@ -185,6 +180,13 @@ private struct NativeDial: View {
             }
             Circle().stroke(PomoColor.line(scheme), lineWidth: 1.5).padding(19)
             Circle().trim(from: 0, to: store.progress).stroke(store.state.mode == .focus ? PomoColor.accent : Color(red: 0.52, green: 0.69, blue: 0.63), style: StrokeStyle(lineWidth: 1.7, lineCap: .round)).rotationEffect(.degrees(-90)).padding(19)
+            GeometryReader { geometry in
+                let radius = geometry.size.width / 2 - 19
+                let angle = store.progress * .pi * 2
+                Circle().fill(store.state.mode == .focus ? PomoColor.accent : Color(red: 0.52, green: 0.69, blue: 0.63))
+                    .frame(width: 5, height: 5)
+                    .position(x: geometry.size.width / 2 + sin(angle) * radius, y: geometry.size.height / 2 - cos(angle) * radius)
+            }.accessibilityHidden(true)
             VStack(spacing: 13) {
                 Text(store.sessionLabel).font(.system(size: 11)).foregroundStyle(.secondary)
                 Text(store.formattedTime).font(.system(size: store.remaining >= 6000 ? 48 : 56, weight: .light)).monospacedDigit().tracking(-1.5)
