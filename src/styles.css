@@ -1,7 +1,8 @@
-@font-face { font-family: 'Inter Variable'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Inter Variable'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('@fontsource-variable/inter/files/inter-latin-standard-normal.woff2') format('woff2-variations'); }
 :root {
   font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-synthesis: none;
+  font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --bg: #fafafa;
@@ -103,7 +104,7 @@ h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.8px; font-weight: 550;
 .page-heading p { font-size: 13px; line-height: 1.6; color: var(--secondary); margin-top: 9px; }
 .date-pill { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 11px; color: var(--secondary); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--surface); }
 .focus-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; }
-.timer-panel { padding: 24px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; align-items: center; position: relative; min-height: 477px; }
+.timer-panel { min-width: 0; padding: 24px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; align-items: center; position: relative; min-height: 477px; }
 .segmented { display: flex; align-items: center; background: var(--surface-soft); padding: 3px; border: 1px solid var(--line); border-radius: 7px; gap: 2px; }
 .segmented button { font-size: 11px; font-weight: 450; white-space: nowrap; padding: 8px 13px; border-radius: 4px; color: var(--secondary); }
 .segmented button[aria-pressed=true] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px #00000015; }
@@ -117,11 +118,12 @@ h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.8px; font-weight: 550;
 .dial-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 4px; pointer-events: none; }
 .dial-eyebrow { font-size: 11px; font-weight: 450; color: var(--secondary); margin-bottom: 15px; }
 .timer-time { font-size: 65px; line-height: 1; letter-spacing: -2.4px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text); }
+.timer-time.long-time { font-size: 58px; }
 .dial-caption { font-size: 10px; color: var(--faint); margin-top: 17px; }
 .break-dial { --dial: #85a89e; }
 .timer-controls { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
 .timer-controls>.icon-button { width: 32px; height: 32px; color: var(--secondary); }
-.primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 152px; height: 40px; padding: 0 24px; background: #7460b7; color: #fff; border: 1px solid #ffffff12; border-radius: 6px; font-size: 12px; font-weight: 500; }
+.primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 152px; height: 40px; padding: 0 24px; background: #7460b7; color: #fff; border: 1px solid #ffffff12; border-radius: 8px; font-size: 12px; font-weight: 500; }
 .primary-button svg { width: 13px; }
 .running-button { background: var(--surface-soft); color: var(--text); border-color: var(--line); }
 .cycle { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 10px; color: var(--faint); margin-top: 24px; }
@@ -129,10 +131,10 @@ h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.8px; font-weight: 550;
 .cycle-dots>span { display: flex; align-items: center; justify-content: center; width: 8px; height: 8px; background: var(--line); border-radius: 50%; }
 .cycle-dots>span.current { background: var(--surface); outline: 1px solid var(--accent); outline-offset: 1px; }
 .cycle-dots>span.done { background: var(--accent); color: var(--surface); }
-.focused-task { display: flex; align-items: center; gap: 7px; max-width: 95%; font-size: 11px; color: var(--secondary); margin-top: 16px; line-height: 1.5; }
+.focused-task { min-width: 0; width: 95%; justify-content: center; display: flex; align-items: center; gap: 7px; max-width: 95%; font-size: 11px; color: var(--secondary); margin-top: 16px; line-height: 1.5; }
 .focused-task>span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
-.tasks-panel { padding: 24px 22px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; min-width: 0; }
+.tasks-panel { padding: 24px 22px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: flex; flex-direction: column; min-width: 0; }
 .panel-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
 .panel-heading .eyebrow { font-size: 12px; color: var(--secondary); font-weight: 500; }
 .count-badge { display: flex; align-items: center; justify-content: center; min-width: 22px; height: 21px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; color: var(--secondary); }
@@ -263,6 +265,7 @@ kbd { font-family: inherit; font-size: 10px; border: 1px solid var(--line); bord
 .popup .mode-control button { flex: 1; font-size: 11px; padding: 8px 9px; }
 .popup .timer-dial { width: 260px; margin-top: 18px; }
 .popup .timer-time { font-size: 60px; }
+.popup .timer-time.long-time { font-size: 52px; }
 .popup .dial-caption { font-size: 9px; }
 .popup .timer-controls { margin-top: 8px; }
 .popup .cycle { margin-top: 22px; font-size: 9px; gap: 9px; }
@@ -309,7 +312,7 @@ kbd { font-family: inherit; font-size: 10px; border: 1px solid var(--line); bord
 @media (max-width: 920px) {
   .sidebar { width: 172px; }
   .page-content { padding: 28px 24px; }
-  .focus-grid { grid-template-columns: 1fr; }
+  .focus-grid { grid-template-columns: minmax(0, 1fr); }
   .timer-panel { min-height: 480px; }
   .tasks-panel { min-height: 290px; padding: 24px; }
   .empty-tasks { padding: 24px; }

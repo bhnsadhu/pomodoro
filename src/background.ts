@@ -8,9 +8,9 @@ import {
   type AppState,
 } from './lib/model';
 
-const STORAGE_KEY = 'still-state';
-const DEADLINE_ALARM = 'still-deadline';
-const BADGE_ALARM = 'still-badge';
+const STORAGE_KEY = 'pomo-state';
+const DEADLINE_ALARM = 'pomo-deadline';
+const BADGE_ALARM = 'pomo-badge';
 const MODE_NAMES = { focus: 'Focus', shortBreak: 'Short break', longBreak: 'Long break' };
 
 // Every entry point shares this queue, including alarms and startup recovery.
@@ -24,7 +24,7 @@ function enqueue<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 function reportFailure(error: unknown) {
-  console.warn('Still could not update its timer.', error);
+  console.warn('pomo could not update its timer.', error);
 }
 
 function formatTime(milliseconds: number) {
@@ -39,9 +39,9 @@ async function updateBadge(state: AppState, now: number) {
     : state.status === 'paused' ? 'Ⅱ' : '';
   await Promise.all([
     chrome.action.setBadgeText({ text }),
-    chrome.action.setBadgeBackgroundColor({ color: state.mode === 'focus' ? '#B9543A' : '#527C70' }),
+    chrome.action.setBadgeBackgroundColor({ color: state.mode === 'focus' ? '#7D6AA8' : '#598B80' }),
     chrome.action.setTitle({
-      title: `Still · ${MODE_NAMES[state.mode]} · ${formatTime(left)}${state.status === 'paused' ? ' · Paused' : ''}`,
+      title: `pomo · ${MODE_NAMES[state.mode]} · ${formatTime(left)}${state.status === 'paused' ? ' · Paused' : ''}`,
     }),
   ]);
 }
@@ -73,7 +73,7 @@ async function notifyCompletion(before: AppState, after: AppState) {
     ? `${nextMinutes} minutes to step away. Your focus session is saved.`
     : 'Your break is finished. Come back when you’re ready.';
 
-  await chrome.notifications.create(`still-${before.endsAt}`, {
+  await chrome.notifications.create(`pomo-${before.endsAt}`, {
     type: 'basic',
     iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
     title,
@@ -134,15 +134,15 @@ function isAction(value: unknown): value is Action {
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !message || typeof message !== 'object') return false;
   const request = message as Record<string, unknown>;
-  if (request.type !== 'STILL_GET_STATE' && request.type !== 'STILL_ACTION') return false;
-  if (request.type === 'STILL_ACTION' && !isAction(request.action)) {
+  if (request.type !== 'POMO_GET_STATE' && request.type !== 'POMO_ACTION') return false;
+  if (request.type === 'POMO_ACTION' && !isAction(request.action)) {
     sendResponse({ error: 'That timer action could not be understood.' });
     return false;
   }
 
-  void enqueue(() => updateState(request.type === 'STILL_ACTION' ? request.action as Action : undefined))
+  void enqueue(() => updateState(request.type === 'POMO_ACTION' ? request.action as Action : undefined))
     .then(state => sendResponse({ state }))
-    .catch(() => sendResponse({ error: 'Still could not save this change. Please try again.' }));
+    .catch(() => sendResponse({ error: 'pomo could not save this change. Please try again.' }));
   return true;
 });
 

@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T03:28:28.795267+00:00",
+  "title": "Design System: pomo browser workspace",
+  "extensions": {
+    "colorMeta": {
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Graphite workspace"
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Graphite panel"
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Lavender accent"
+      },
+      "light-bg": {
+        "role": "neutral",
+        "displayName": "Soft white workspace"
+      },
+      "light-accent": {
+        "role": "primary",
+        "displayName": "Violet accent"
+      },
+      "break-dial": {
+        "role": "secondary",
+        "displayName": "Muted green break dial"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Timer",
+        "purpose": "Tabular countdown numerals; automatic optical sizing, locally bundled Inter Variable."
+      },
+      "headline": {
+        "displayName": "Page title",
+        "purpose": "Focus, Activity, and Settings page headings."
+      },
+      "body": {
+        "displayName": "Operational copy",
+        "purpose": "Brief contextual instructions and settings descriptions."
+      }
+    },
+    "shadows": [
+      {
+        "name": "selected-segment",
+        "value": "0 1px 2px #00000015",
+        "purpose": "Selected mode or appearance segment."
+      },
+      {
+        "name": "dialog",
+        "value": "0 20px 80px #0005",
+        "purpose": "Temporary native dialog surface."
+      },
+      {
+        "name": "toast",
+        "value": "0 12px 36px #0003",
+        "purpose": "Transient status and recovery messages."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Press and switch feedback."
+      },
+      {
+        "name": "press",
+        "value": "transform 120ms cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Primary and icon buttons scale to 0.97 while pressed."
+      },
+      {
+        "name": "color",
+        "value": "background 140ms ease, color 140ms ease",
+        "purpose": "Hover and control state changes."
+      },
+      {
+        "name": "state",
+        "value": "transform 160ms cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Switch thumb and daily progress transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop",
+        "value": "1150px"
+      },
+      {
+        "name": "stacked",
+        "value": "920px"
+      },
+      {
+        "name": "mobile",
+        "value": "640px"
+      },
+      {
+        "name": "narrow",
+        "value": "359px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary timer action",
+      "kind": "button",
+      "refersTo": "button-primary-dark",
+      "description": "Pale lavender action for starting or resuming a session in dark mode.",
+      "html": "<button class=\"ds-primary\">Start focus</button>",
+      "css": ".ds-primary{font:500 12px 'Inter Variable',sans-serif;background:#d6ccef;color:#25202f;border:0;border-radius:8px;min-width:152px;height:40px;padding:0 24px;cursor:pointer;transition:background 140ms ease,transform 120ms cubic-bezier(.23,1,.32,1)}.ds-primary:hover{background:#e3daf8}.ds-primary:focus-visible{outline:2px solid var(--accent-bright,#b9acf2);outline-offset:4px}.ds-primary:active:not(:focus-visible){transform:scale(.97)}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "description": "Quiet border treatment for supporting actions such as exporting data.",
+      "html": "<button class=\"ds-secondary\">Export data</button>",
+      "css": ".ds-secondary{font:400 12px 'Inter Variable',sans-serif;border:1px solid var(--line,#2c2d34);border-radius:5px;background:var(--surface,#191a1e);color:var(--text,#eeeff2);padding:9px 12px;cursor:pointer;transition:background 140ms ease}.ds-secondary:hover{background:var(--surface-soft,#202126)}.ds-secondary:focus-visible{outline:2px solid var(--accent-bright,#b9acf2);outline-offset:4px}"
+    },
+    {
+      "name": "Task input",
+      "kind": "input",
+      "description": "Inline task entry with an accent border on focus.",
+      "html": "<div class=\"ds-task-input\"><svg aria-hidden=\"true\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg><input aria-label=\"Add a task\" placeholder=\"Add a task\u2026\"></div>",
+      "css": ".ds-task-input{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;background:var(--surface,#191a1e);border:1px solid var(--line,#2c2d34);border-radius:6px;color:var(--faint,#92949f)}.ds-task-input:focus-within{border-color:var(--accent,#b3a6e9)}.ds-task-input input{font:400 12px 'Inter Variable',sans-serif;background:none;border:0;outline:none;width:100%;padding:10px 0;color:var(--text,#eeeff2);caret-color:var(--accent,#b3a6e9)}.ds-task-input input::placeholder{color:var(--faint,#92949f)}"
+    },
+    {
+      "name": "Workspace navigation",
+      "kind": "nav",
+      "description": "Compact text navigation with a tonal selected state.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Workspace\"><button aria-current=\"page\">Focus</button><button>Activity</button><button>Settings</button></nav>",
+      "css": ".ds-nav{display:grid;gap:4px;width:176px}.ds-nav button{font:400 13px 'Inter Variable',sans-serif;text-align:left;height:38px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--secondary,#a4a5af);cursor:pointer}.ds-nav button[aria-current=page],.ds-nav button:hover{background:var(--surface-soft,#202126);color:var(--text,#eeeff2)}.ds-nav button[aria-current=page]{font-weight:500}.ds-nav button:focus-visible{outline:2px solid var(--accent-bright,#b9acf2);outline-offset:4px}"
+    },
+    {
+      "name": "Focus panel",
+      "kind": "card",
+      "refersTo": "panel-dark",
+      "description": "Bordered graphite working surface without a permanent shadow.",
+      "html": "<section class=\"ds-panel\"><h2>Focus</h2><p>Make progress, one session at a time.</p></section>",
+      "css": ".ds-panel{background:var(--surface,#191a1e);border:1px solid var(--line,#2c2d34);border-radius:12px;padding:24px 20px;color:var(--text,#eeeff2);font-family:'Inter Variable',sans-serif}.ds-panel h2{font-size:18px;font-weight:550;line-height:1.35;letter-spacing:-.4px;margin:0}.ds-panel p{font-size:13px;line-height:1.6;color:var(--secondary,#a4a5af);margin:9px 0 0}"
+    }
+  ],
+  "narrative": {
+    "overview": "The workspace uses the compact density and quiet hierarchy of a desktop utility. Graphite surfaces separate navigation, content, and controls. Lavender is reserved for the timer, the primary action, selection, and progress. The timer is the visual anchor; tasks and activity remain subordinate.",
+    "keyCharacteristics": [
+      "Graphite tonal surfaces",
+      "Locally bundled Inter Variable",
+      "Lavender timer geometry",
+      "Compact operational controls"
+    ],
+    "rules": [],
+    "dos": [
+      "Do keep the timer and its current action immediately recognizable.",
+      "Do use the existing theme variables, Inter typography, and tabular numerals.",
+      "Do retain visible keyboard focus and accessible labels on icon controls.",
+      "Do check popup, desktop, narrow layouts, and both themes when changing shared styles."
+    ],
+    "donts": [
+      "Don't add gradients, ornamental imagery, or large marketing copy to this utility.",
+      "Don't use the browser dimensions as specifications for native macOS controls.",
+      "Don't add maker credits or attribution to product surfaces."
+    ]
+  }
+}

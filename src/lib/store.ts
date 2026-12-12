@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { createInitialState, hydrateState, reconcile, reduce, type Action, type AppState } from './model';
 
-const STORAGE_KEY = 'still-state';
+const STORAGE_KEY = 'pomo-state';
 export const isExtension = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
 
 type Snapshot = { state: AppState | null; error: string | null };
@@ -17,7 +17,7 @@ function emit(state: AppState | null, error: string | null = null) {
 }
 
 function fail(error: unknown) {
-  const message = error instanceof Error ? error.message : 'Still could not save this change. Please try again.';
+  const message = error instanceof Error ? error.message : 'pomo could not save this change. Please try again.';
   emit(snapshot.state, message);
 }
 
@@ -51,15 +51,15 @@ async function updateLocal(action?: Action): Promise<AppState> {
 
   // A browser preview may be open in multiple tabs. Web Locks prevents a stale
   // tab from overwriting a session completed or a task added in another tab.
-  return navigator.locks ? navigator.locks.request('still-state-update', update) : update();
+  return navigator.locks ? navigator.locks.request('pomo-state-update', update) : update();
 }
 
 async function updateExtension(action?: Action): Promise<AppState> {
   const response = await chrome.runtime.sendMessage(
-    action ? { type: 'STILL_ACTION', action } : { type: 'STILL_GET_STATE' },
+    action ? { type: 'POMO_ACTION', action } : { type: 'POMO_GET_STATE' },
   ) as { state?: unknown; error?: string } | undefined;
   if (response?.error) throw new Error(response.error);
-  if (!response?.state) throw new Error('Still could not connect to its timer. Reopen the extension to try again.');
+  if (!response?.state) throw new Error('pomo could not connect to its timer. Reopen the extension to try again.');
   const state = hydrateState(response.state, Date.now());
   emit(state);
   return state;
@@ -120,7 +120,7 @@ function boot() {
 export function useAppStore() {
   const current = useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
   useEffect(boot, []);
-  return { ...current, dispatch, isExtension };
+  return { ...current, dispatch, isExtension, clearError: () => emit(snapshot.state) };
 }
 
 export async function openWorkspace(): Promise<void> {

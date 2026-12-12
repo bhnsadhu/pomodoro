@@ -7,3 +7,7 @@ playwright-report/
 *.tsbuildinfo
 .env*
 !.env.example
+
+native/.build/
+native/.swiftpm/
+.impeccable/review/

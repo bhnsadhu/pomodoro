@@ -4,7 +4,7 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { createInitialState, reduce, type AppState, type Action } from '../src/lib/model';
 
-const storageKey = 'still-state';
+const storageKey = 'pomo-state';
 
 async function readWebState(page: Page): Promise<AppState> {
   return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), storageKey);
@@ -17,7 +17,13 @@ async function seedWebState(page: Page, state: AppState) {
 }
 
 async function expectNoOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  const overflow = await page.evaluate(() => ({
+    document: document.documentElement.scrollWidth > innerWidth + 1,
+    containers: [...document.querySelectorAll('.app-shell,.main-content,.page-content,.focus-grid,.timer-panel,.tasks-panel,.today-strip,.settings-group,.history-panel,.chart-panel,.popup')]
+      .filter(element => element.scrollWidth > element.clientWidth + 1)
+      .map(element => ({ name: element.className, width: element.clientWidth, content: element.scrollWidth })),
+  }));
+  expect(overflow).toEqual({ document: false, containers: [] });
 }
 
 const stressTitles = [
@@ -157,7 +163,7 @@ test.describe('workspace', () => {
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export data', exact: true }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('still-data.json');
+    expect(download.suggestedFilename()).toBe('pomo-data.json');
     const exported = JSON.parse(await readFile((await download.path())!, 'utf8'));
     expect(exported.tasks[0].title).toBe('Keep this task');
     expect(exported.sessions).toHaveLength(1);
@@ -298,7 +304,7 @@ const extensionTest = test.extend<{ extension: ExtensionFixture }>({
 
 async function getExtensionState(page: Page): Promise<AppState> {
   return page.evaluate(async () => {
-    const response = await chrome.runtime.sendMessage({ type: 'STILL_GET_STATE' });
+    const response = await chrome.runtime.sendMessage({ type: 'POMO_GET_STATE' });
     if (!response.state) throw new Error(response.error ?? 'Missing extension state');
     return response.state;
   });
@@ -306,7 +312,7 @@ async function getExtensionState(page: Page): Promise<AppState> {
 
 async function dispatchExtension(page: Page, action: Action): Promise<AppState> {
   return page.evaluate(async action => {
-    const response = await chrome.runtime.sendMessage({ type: 'STILL_ACTION', action });
+    const response = await chrome.runtime.sendMessage({ type: 'POMO_ACTION', action });
     if (!response.state) throw new Error(response.error ?? 'Missing extension state');
     return response.state;
   }, action);
@@ -317,7 +323,7 @@ extensionTest.describe('installed extension', () => {
     const { page, context, id } = extension;
     const running = await dispatchExtension(page, { type: 'start' });
     expect(running.status).toBe('running');
-    const alarm = await page.evaluate(() => chrome.alarms.get('still-deadline'));
+    const alarm = await page.evaluate(() => chrome.alarms.get('pomo-deadline'));
     expect(alarm?.scheduledTime).toBe(running.endsAt);
     await page.close();
     const workspace = await context.newPage();
@@ -325,7 +331,7 @@ extensionTest.describe('installed extension', () => {
     await expect(workspace.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
     expect((await getExtensionState(workspace)).endsAt).toBe(running.endsAt);
     await dispatchExtension(workspace, { type: 'pause' });
-    expect(await workspace.evaluate(() => chrome.alarms.get('still-deadline'))).toBeUndefined();
+    expect(await workspace.evaluate(() => chrome.alarms.get('pomo-deadline'))).toBeUndefined();
   });
 
   extensionTest('serializes simultaneous writes from extension surfaces', async ({ extension }) => {
@@ -369,7 +375,7 @@ extensionTest.describe('installed extension', () => {
 
   extensionTest('rejects malformed actions without damaging saved state', async ({ extension }) => {
     const before = await getExtensionState(extension.page);
-    const result = await extension.page.evaluate(() => chrome.runtime.sendMessage({ type: 'STILL_ACTION', action: { type: 'set-mode', mode: 'invalid' } }));
+    const result = await extension.page.evaluate(() => chrome.runtime.sendMessage({ type: 'POMO_ACTION', action: { type: 'set-mode', mode: 'invalid' } }));
     expect(result.error).toBeTruthy();
     expect(await getExtensionState(extension.page)).toEqual(before);
   });
@@ -382,7 +388,7 @@ extensionTest.describe('installed extension', () => {
     const state = await getExtensionState(extension.page);
     expect(state.status).toBe('running');
     expect(state.endsAt).toBe(running.endsAt);
-    expect((await extension.page.evaluate(() => chrome.alarms.get('still-deadline')))?.scheduledTime).toBe(running.endsAt);
+    expect((await extension.page.evaluate(() => chrome.alarms.get('pomo-deadline')))?.scheduledTime).toBe(running.endsAt);
     await session.detach();
   });
 

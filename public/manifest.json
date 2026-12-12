@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Still — Focus workspace",
-  "short_name": "Still",
+  "name": "pomo — Focus workspace",
+  "short_name": "pomo",
   "version": "1.0.0",
   "description": "A focused Pomodoro timer with tasks, session history, and a shared popup and workspace. Private, offline, and distraction-free.",
   "minimum_chrome_version": "120",
@@ -9,10 +9,10 @@
   "optional_permissions": ["notifications"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {
-    "default_title": "Still — Focus timer",
+    "default_title": "pomo — Focus timer",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
   },
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
-  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'" }
 }
