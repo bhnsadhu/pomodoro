@@ -40,6 +40,7 @@ export interface AppState {
   startedAt: number | null;
   cycleCount: number;
   activeTaskId: string | null;
+  sessionTask: { id: string; title: string } | null;
   tasks: Task[];
   sessions: Session[];
   settings: Settings;
@@ -65,12 +66,13 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   autoStartFocus: false,
   notifications: false,
   sound: true,
-  theme: 'system',
+  theme: 'dark',
 });
 
 const MINUTE = 60_000;
 const MAX_TASKS = 100;
 const MAX_SESSIONS = 2_000;
+const titleSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 export function durationMs(mode: Mode, settings: Settings): number {
   const minutes = mode === 'focus'
@@ -91,6 +93,7 @@ export function createInitialState(_now = Date.now()): AppState {
     startedAt: null,
     cycleCount: 0,
     activeTaskId: null,
+    sessionTask: null,
     tasks: [],
     sessions: [],
     settings,
@@ -105,7 +108,12 @@ export function remainingMs(state: AppState, now = Date.now()): number {
 
 function ready(state: AppState, mode: Mode): AppState {
   const totalMs = durationMs(mode, state.settings);
-  return { ...state, mode, status: 'idle', totalMs, remainingMs: totalMs, endsAt: null, startedAt: null };
+  return { ...state, mode, status: 'idle', totalMs, remainingMs: totalMs, endsAt: null, startedAt: null, sessionTask: null };
+}
+
+function selectedTask(state: AppState): AppState['sessionTask'] {
+  const task = state.tasks.find((item) => item.id === state.activeTaskId && !item.completed);
+  return task ? { id: task.id, title: task.title } : null;
 }
 
 function nextMode(state: AppState): Mode {
@@ -123,6 +131,9 @@ function start(state: AppState, now: number): AppState {
     remainingMs: duration,
     startedAt: state.startedAt ?? now,
     endsAt: now + duration,
+    sessionTask: state.mode === 'focus'
+      ? state.status === 'paused' ? state.sessionTask : selectedTask(state)
+      : null,
   };
 }
 
@@ -132,12 +143,11 @@ export function reconcile(state: AppState, now = Date.now()): AppState {
 
   let completed = state;
   if (state.mode === 'focus') {
-    const task = state.tasks.find((item) => item.id === state.activeTaskId);
     const startedAt = Math.min(state.startedAt ?? state.endsAt - state.totalMs, state.endsAt);
     const session: Session = {
       id: `session-${startedAt}-${state.endsAt}`,
-      taskId: task?.id ?? null,
-      taskTitle: task?.title ?? '',
+      taskId: state.sessionTask?.id ?? null,
+      taskTitle: state.sessionTask?.title ?? '',
       startedAt,
       completedAt: state.endsAt,
       durationMs: state.totalMs,
@@ -183,7 +193,18 @@ function settingsFrom(value: unknown, fallback: Settings = { ...DEFAULT_SETTINGS
 }
 
 function cleanTitle(value: unknown): string {
-  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 120) : '';
+  if (typeof value !== 'string') return '';
+  const title = value
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    .trim().replace(/\s+/g, ' ');
+  if (title.length <= 120) return title;
+  let end = 0;
+  for (const part of titleSegments.segment(title)) {
+    const nextEnd = part.index + part.segment.length;
+    if (nextEnd > 120) break;
+    end = nextEnd;
+  }
+  return title.slice(0, end).trimEnd();
 }
 
 function validId(value: unknown): value is string {
@@ -195,6 +216,7 @@ function validTimestamp(value: unknown): value is number {
 }
 
 function selectAvailableTask(state: AppState, tasks: Task[]): string | null {
+  if (state.activeTaskId === null) return null;
   return tasks.some((task) => task.id === state.activeTaskId && !task.completed)
     ? state.activeTaskId : tasks.find((task) => !task.completed)?.id ?? null;
 }
@@ -245,6 +267,13 @@ export function hydrateState(value: unknown, now = Date.now()): AppState {
   }
   const activeTaskId = typeof raw.activeTaskId === 'string'
     && tasks.some((task) => task.id === raw.activeTaskId && !task.completed) ? raw.activeTaskId : null;
+  const savedTask = record(raw.sessionTask);
+  const legacyTask = tasks.find((task) => task.id === activeTaskId);
+  const sessionTask = status !== 'idle' && mode === 'focus'
+    ? savedTask && validId(savedTask.id) && cleanTitle(savedTask.title)
+      ? { id: savedTask.id, title: cleanTitle(savedTask.title) }
+      : raw.sessionTask === undefined && legacyTask ? { id: legacyTask.id, title: legacyTask.title } : null
+    : null;
   const state: AppState = {
     version: 1,
     mode,
@@ -256,6 +285,7 @@ export function hydrateState(value: unknown, now = Date.now()): AppState {
     startedAt: validTimestamp(raw.startedAt) ? raw.startedAt : null,
     cycleCount: integer(raw.cycleCount, 0, 0, 1_000_000),
     activeTaskId,
+    sessionTask,
     tasks,
     sessions,
   };
@@ -290,7 +320,13 @@ export function reduce(previous: AppState, action: Action, now = Date.now()): Ap
       let suffix = state.tasks.length;
       while (state.tasks.some((task) => task.id === `task-${now}-${suffix}`)) suffix += 1;
       const task: Task = { id: `task-${now}-${suffix}`, title, completed: false, createdAt: now };
-      return { ...state, tasks: [...state.tasks, task], activeTaskId: state.activeTaskId ?? task.id };
+      return {
+        ...state,
+        tasks: [...state.tasks, task],
+        activeTaskId: state.activeTaskId ?? task.id,
+        sessionTask: state.mode === 'focus' && state.status !== 'idle' && state.activeTaskId === null && state.sessionTask === null
+          ? { id: task.id, title: task.title } : state.sessionTask,
+      };
     }
     case 'toggle-task': {
       const tasks = state.tasks.map((task) => task.id === action.id ? { ...task, completed: !task.completed } : task);
@@ -300,12 +336,21 @@ export function reduce(previous: AppState, action: Action, now = Date.now()): Ap
       const tasks = state.tasks.filter((task) => task.id !== action.id);
       return { ...state, tasks, activeTaskId: selectAvailableTask(state, tasks) };
     }
-    case 'select-task':
-      return action.id === null || state.tasks.some((task) => task.id === action.id && !task.completed)
-        ? { ...state, activeTaskId: action.id } : state;
+    case 'select-task': {
+      if (action.id !== null && !state.tasks.some((task) => task.id === action.id && !task.completed)) return state;
+      const updated = { ...state, activeTaskId: action.id };
+      return {
+        ...updated,
+        sessionTask: state.mode === 'focus' && state.status !== 'idle' ? selectedTask(updated) : state.sessionTask,
+      };
+    }
     case 'rename-task': {
       const title = cleanTitle(action.title);
-      return title ? { ...state, tasks: state.tasks.map((task) => task.id === action.id ? { ...task, title } : task) } : state;
+      return title ? {
+        ...state,
+        tasks: state.tasks.map((task) => task.id === action.id ? { ...task, title } : task),
+        sessionTask: state.sessionTask?.id === action.id ? { id: action.id, title } : state.sessionTask,
+      } : state;
     }
     case 'clear-completed':
       return { ...state, tasks: state.tasks.filter((task) => !task.completed) };

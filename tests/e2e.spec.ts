@@ -20,6 +20,32 @@ async function expectNoOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 }
 
+const stressTitles = [
+  'Review the international platform accessibility audit with Aleksandra Wiśniewska-Kowalczyk before the quarterly launch plan'.slice(0, 120),
+  'https://example.com/workspace/platform-infrastructure/project/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved',
+  '王秀英と次のリリースのアクセシビリティを確認する 👩🏽‍💻',
+  'Đặng Thị Ngọc Hân · Réviser les paramètres de confidentialité',
+  'J',
+  '<script>alert(1)</script> &amp; **literal task text**',
+  'Prepare the launch notes 🧑🏾‍🚀 🌈 🫶🏽',
+];
+
+function worstCaseState(now = Date.now()): AppState {
+  let state = reduce(createInitialState(now), { type: 'update-settings', settings: { focusMinutes: 120, longBreakEvery: 12, dailyGoal: 12 } }, now);
+  for (let index = 0; index < 100; index++) {
+    state = reduce(state, { type: 'add-task', title: index < stressTitles.length ? stressTitles[index] : `Review migration checklist item ${index + 1}` }, now + index);
+  }
+  state.sessions = Array.from({ length: 2000 }, (_, index) => ({
+    id: `stress-session-${index}`,
+    taskId: state.tasks[index % state.tasks.length].id,
+    taskTitle: stressTitles[index % stressTitles.length],
+    startedAt: now - (2000 - index) * 3 * 60_000,
+    completedAt: now - (2000 - index) * 3 * 60_000 + 60_000,
+    durationMs: 60_000,
+  }));
+  return state;
+}
+
 test.describe('workspace', () => {
   test('runs, pauses, and restores the same timer after reload', async ({ page }) => {
     await page.goto('/');
@@ -149,6 +175,9 @@ test.describe('workspace', () => {
     await page.goto('/');
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Settings', exact: true }).click();
+      await page.getByRole('button', { name: `${colorScheme === 'light' ? 'Light' : 'Dark'} theme`, exact: true }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
       for (const view of ['Focus', 'Activity', 'Settings']) {
         await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: view, exact: true }).click();
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
@@ -169,6 +198,65 @@ test.describe('workspace', () => {
     await expect(page.getByRole('button', { name: 'Start focus', exact: true })).toBeVisible();
     await expectNoOverflow(page);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+  });
+
+  test('keeps schema-limit tasks and history usable at narrow and wide widths', async ({ page }, testInfo) => {
+    await seedWebState(page, worstCaseState());
+    for (const width of [320, 1440, 2560]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto('/');
+      await expect(page.getByRole('timer')).toHaveText('120:00');
+      await expect(page.getByRole('textbox', { name: 'Add a task', exact: true })).toBeDisabled();
+      await expectNoOverflow(page);
+      expect(await page.locator('.cycle-dots > span').count()).toBe(12);
+      const firstDelete = page.getByRole('button', { name: `Delete ${stressTitles[0]}`, exact: true });
+      await firstDelete.scrollIntoViewIfNeeded();
+      const bounds = await firstDelete.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+      await page.screenshot({ path: testInfo.outputPath(`stress-focus-${width}.png`) });
+      await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Activity', exact: true }).click();
+      await expect(page.locator('.history-row')).toHaveCount(30);
+      await expectNoOverflow(page);
+      expect((await readWebState(page)).sessions).toHaveLength(2000);
+      const badText = await page.locator('body').innerText();
+      expect(badText).not.toMatch(/NaN|undefined|�/);
+      await page.screenshot({ path: testInfo.outputPath(`stress-activity-${width}.png`) });
+    }
+  });
+
+  test('handles long task selection and the largest timer in the popup', async ({ page }, testInfo) => {
+    await seedWebState(page, worstCaseState());
+    await page.setViewportSize({ width: 400, height: 600 });
+    await page.goto('/popup.html');
+    await expect(page.getByRole('timer')).toHaveText('120:00');
+    await expectNoOverflow(page);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+    const task = page.getByRole('combobox', { name: 'Current task', exact: true });
+    await expect(task.locator('option')).toHaveCount(101);
+    const state = await readWebState(page);
+    await task.selectOption(state.tasks[1].id);
+    await expect.poll(async () => (await readWebState(page)).activeTaskId).toBe(state.tasks[1].id);
+    await expectNoOverflow(page);
+    await page.screenshot({ path: testInfo.outputPath('stress-popup.png') });
+  });
+
+  test('reflows worst-case content at the equivalent of 200 percent browser zoom', async ({ browser }, testInfo) => {
+    // 720 CSS pixels at device scale 2 is the layout available to a 1440-pixel
+    // window at 200% browser zoom, without controlling a user's browser.
+    const context = await browser.newContext({ viewport: { width: 720, height: 500 }, deviceScaleFactor: 2, colorScheme: 'dark', reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    try {
+      await seedWebState(page, worstCaseState());
+      await page.goto('http://127.0.0.1:4173/');
+      for (const view of ['Focus', 'Activity', 'Settings']) {
+        await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: view, exact: true }).click();
+        await expectNoOverflow(page);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath(`stress-zoom-${view.toLowerCase()}.png`) });
+      }
+    } finally { await context.close(); }
   });
 
   test('does not make external network requests', async ({ page }) => {

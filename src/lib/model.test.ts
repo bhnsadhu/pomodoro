@@ -111,6 +111,32 @@ describe('tasks and history', () => {
     expect(reduce(state, { type: 'add-task', title: '  ' }, NOW)).toBe(state);
   });
 
+  it.each(['😀', '👨‍👩‍👧‍👦', '🇺🇸', 'e\u0301'])('keeps the final grapheme whole at the title limit: %s', (grapheme) => {
+    const fits = 'a'.repeat(120 - grapheme.length) + grapheme;
+    const fitsState = reduce(fresh(), { type: 'add-task', title: fits + 'extra' }, NOW);
+    expect(fitsState.tasks[0].title).toBe(fits);
+    expect(fitsState.tasks[0].title.length).toBe(120);
+    const prefix = 'a'.repeat(121 - grapheme.length);
+    const exceedsState = reduce(fresh(), { type: 'add-task', title: prefix + grapheme + 'extra' }, NOW);
+    expect(exceedsState.tasks[0].title).toBe(prefix);
+    expect(exceedsState.tasks[0].title.length).toBeLessThanOrEqual(120);
+  });
+
+  it('uses grapheme-safe truncation for renames and restored history', () => {
+    const title = 'a'.repeat(119) + '👩🏽‍💻';
+    let state = reduce(fresh(), { type: 'add-task', title: 'Original' }, NOW);
+    state = reduce(state, { type: 'rename-task', id: state.tasks[0].id, title }, NOW);
+    expect(state.tasks[0].title).toBe('a'.repeat(119));
+    const session = finish(run()).sessions[0];
+    const restored = hydrateState({ ...fresh(), sessions: [{ ...session, taskTitle: title }] }, NOW + 30 * MINUTE);
+    expect(restored.sessions[0].taskTitle).toBe('a'.repeat(119));
+  });
+
+  it('removes malformed surrogate code units without harming valid emoji', () => {
+    const state = reduce(fresh(), { type: 'add-task', title: '\uD83DWrite 😀\uDC00' }, NOW);
+    expect(state.tasks[0].title).toBe('Write 😀');
+  });
+
   it('keeps task IDs unique even when actions have the same timestamp', () => {
     let state = fresh();
     for (let index = 0; index < 5; index++) state = reduce(state, { type: 'add-task', title: 'Task' }, NOW);
@@ -134,6 +160,55 @@ describe('tasks and history', () => {
     state = reduce(state, { type: 'rename-task', id: state.tasks[0].id, title: 'Final draft' }, NOW + 26 * MINUTE);
     state = reduce(state, { type: 'delete-task', id: state.tasks[0].id }, NOW + 26 * MINUTE);
     expect(state.sessions[0].taskTitle).toBe('First draft');
+  });
+
+  it('credits the original task when completion automatically selects the next task', () => {
+    let state = reduce(fresh(), { type: 'add-task', title: 'First draft' }, NOW);
+    state = reduce(state, { type: 'add-task', title: 'Send the draft' }, NOW);
+    state = run(state);
+    const focusedId = state.activeTaskId!;
+    state = reduce(state, { type: 'toggle-task', id: focusedId }, NOW + MINUTE);
+    expect(state.activeTaskId).toBe(state.tasks[1].id);
+    expect(state.sessionTask).toEqual({ id: focusedId, title: 'First draft' });
+    state = finish(state);
+    expect(state.sessions[0]).toMatchObject({ taskId: focusedId, taskTitle: 'First draft' });
+    expect(state.sessionTask).toBeNull();
+  });
+
+  it('keeps attribution through deletion, pause, storage reload, and resume', () => {
+    let state = run(reduce(fresh(), { type: 'add-task', title: 'Write the outline' }, NOW));
+    const focusedId = state.activeTaskId!;
+    state = reduce(state, { type: 'delete-task', id: focusedId }, NOW + MINUTE);
+    state = reduce(state, { type: 'pause' }, NOW + 2 * MINUTE);
+    state = hydrateState(JSON.parse(JSON.stringify(state)), NOW + 3 * MINUTE);
+    state = finish(run(state, NOW + 4 * MINUTE));
+    expect(state.sessions[0]).toMatchObject({ taskId: focusedId, taskTitle: 'Write the outline' });
+  });
+
+  it('lets an explicit task selection reassign an active focus session', () => {
+    let state = reduce(fresh(), { type: 'add-task', title: 'First' }, NOW);
+    state = reduce(state, { type: 'add-task', title: 'Second' }, NOW);
+    state = run(state);
+    state = reduce(state, { type: 'select-task', id: state.tasks[1].id }, NOW + MINUTE);
+    state = reduce(state, { type: 'rename-task', id: state.tasks[1].id, title: 'Second draft' }, NOW + MINUTE);
+    expect(finish(state).sessions[0].taskTitle).toBe('Second draft');
+    state = reduce(state, { type: 'select-task', id: null }, NOW + MINUTE);
+    expect(finish(state).sessions[0]).toMatchObject({ taskId: null, taskTitle: '' });
+  });
+
+  it('does not select a task when an unrelated task changes after an explicit deselection', () => {
+    let state = reduce(fresh(), { type: 'add-task', title: 'First' }, NOW);
+    state = reduce(state, { type: 'add-task', title: 'Second' }, NOW);
+    state = reduce(state, { type: 'select-task', id: null }, NOW);
+    state = reduce(state, { type: 'toggle-task', id: state.tasks[0].id }, NOW);
+    expect(state.activeTaskId).toBeNull();
+    state = reduce(state, { type: 'delete-task', id: state.tasks[0].id }, NOW);
+    expect(state.activeTaskId).toBeNull();
+  });
+
+  it('assigns the first added task to an untitled active interval', () => {
+    const state = reduce(run(), { type: 'add-task', title: 'An intention' }, NOW + MINUTE);
+    expect(finish(state).sessions[0].taskTitle).toBe('An intention');
   });
 
   it('clears completed tasks without touching unfinished tasks or history', () => {
@@ -164,7 +239,7 @@ describe('storage validation', () => {
 
   it('clamps preferences and rejects non-finite values', () => {
     const state = hydrateState({ ...fresh(), settings: { focusMinutes: 900, shortBreakMinutes: -20, longBreakMinutes: NaN, dailyGoal: 500, theme: 'unknown', sound: 'false' } }, NOW);
-    expect(state.settings).toMatchObject({ focusMinutes: 120, shortBreakMinutes: 1, longBreakMinutes: 15, dailyGoal: 12, theme: 'system', sound: true });
+    expect(state.settings).toMatchObject({ focusMinutes: 120, shortBreakMinutes: 1, longBreakMinutes: 15, dailyGoal: 12, theme: DEFAULT_SETTINGS.theme, sound: true });
   });
 
   it('drops malformed and duplicate records and invalid selected tasks', () => {
@@ -191,6 +266,13 @@ describe('storage validation', () => {
     let state = reduce(run(), { type: 'pause' }, NOW + 5 * MINUTE);
     state = reduce(state, { type: 'update-settings', settings: { focusMinutes: 50 } }, NOW + 6 * MINUTE);
     expect(hydrateState(JSON.parse(JSON.stringify(state)), NOW + 6 * MINUTE)).toEqual(state);
+  });
+
+  it('upgrades existing running state with the current task without overriding explicit untitled sessions', () => {
+    const state = run(reduce(fresh(), { type: 'add-task', title: 'Existing task' }, NOW));
+    const legacy = { ...state, sessionTask: undefined };
+    expect(hydrateState(legacy, NOW).sessionTask).toEqual(state.sessionTask);
+    expect(hydrateState({ ...legacy, sessionTask: null }, NOW).sessionTask).toBeNull();
   });
 });
 
