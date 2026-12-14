@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { remainingMs, type AppState } from '../src/lib/model';
 
 export function formatClock(ms: number) {
@@ -9,17 +9,17 @@ export function formatClock(ms: number) {
 // Update only the clock, in step with the stored deadline even after tab suspension.
 export function useClock(state: AppState) {
   const [time, update] = useState(Date.now);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const end = state.endsAt;
     if (end === null) return;
     let timeout: number;
-    function tick() {
+    const tick = () => {
       clearTimeout(timeout);
       const now = Date.now();
       update(now);
-      const left = (end ?? 0) - now;
+      const left = end - now;
       if (left > 0) timeout = window.setTimeout(tick, (left - 1) % 1000 + 1);
-    }
+    };
     tick();
     document.addEventListener('visibilitychange', tick);
     return () => {
@@ -66,15 +66,27 @@ export function chime() {
 export function useCompletion(state: AppState, notify: (message: string) => void) {
   const previous = useRef(state);
   useEffect(() => {
+    // A reloaded tab can recover the deadline, but audio may need a new gesture.
+    if (state.status !== 'running' || !state.settings.sound || context?.state === 'running') return;
+    window.addEventListener('pointerup', enableChime, { once: true });
+    window.addEventListener('keydown', enableChime, { once: true });
+    return () => {
+      window.removeEventListener('pointerup', enableChime);
+      window.removeEventListener('keydown', enableChime);
+    };
+  }, [state.status, state.settings.sound]);
+
+  useEffect(() => {
     const before = previous.current;
     previous.current = state;
     if (!before.endsAt || before.endsAt > Date.now() || before.mode === state.mode) return;
     const message = before.mode === 'focus' ? 'Focus complete. Time for a break.' : 'Break complete. Time to focus.';
     notify(message);
-    if (state.settings.sound) chime();
+    const audible = state.settings.sound && context?.state === 'running';
+    if (audible) chime();
     if (state.settings.notifications && 'Notification' in window && Notification.permission === 'granted') {
       try {
-        new Notification(message, { tag: 'pomo-session', silent: state.settings.sound });
+        new Notification(message, { tag: 'pomo-session', silent: audible });
       } catch {
         // Some mobile browsers only support notifications from installed apps.
       }

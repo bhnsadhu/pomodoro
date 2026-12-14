@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import type { AppState } from '../src/lib/model';
 
 test.use({ baseURL: 'http://127.0.0.1:4181' });
@@ -143,5 +144,45 @@ test('timer and controls fit phone, tablet and desktop screens', async ({ page }
       await expect(button(page, name)).toBeInViewport({ ratio: 0.99 });
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test('panels pass accessibility checks and the keyboard stays inside open dialogs', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.getByRole('timer')).toBeVisible();
+  for (const view of ['Timer', 'Settings', 'Tasks', 'Activity', 'Soundscapes']) {
+    if (view !== 'Timer') {
+      await button(page, view).click();
+      await expect(page.getByRole('dialog', { name: view })).toBeVisible();
+      await expect(button(page, 'Close dialog')).toBeFocused();
+      await page.keyboard.press('Tab');
+      // When Close is the only control, Chromium tabs through the browser toolbar.
+      if (await page.evaluate(() => !document.hasFocus())) await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => !!document.activeElement?.closest('dialog'))).toBe(true);
+    }
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(results.violations.map(v => ({ id: v.id, elements: v.nodes.map(n => n.target) })), view).toEqual([]);
+    if (view !== 'Timer') await closeDialog(page);
+  }
+});
+
+test('the longest time fits a small phone and changing scenes keeps the arrows in place', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await button(page, 'Settings').click();
+  const duration = page.getByRole('spinbutton', { name: 'Focus duration' });
+  await duration.fill('120');
+  await duration.press('Enter');
+  await closeDialog(page);
+  await expect(page.getByRole('timer')).toHaveText('120:00');
+  await expect(page.getByRole('timer')).toBeInViewport({ ratio: 0.99 });
+  const next = button(page, 'Next scene');
+  const position = await next.boundingBox();
+  for (const name of ['Olympic Forest', 'Pacific Coast', 'Mont Blanc']) {
+    await next.click();
+    await expect(page.getByText(name)).toBeVisible();
+    expect(await next.boundingBox()).toEqual(position);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });

@@ -55,7 +55,15 @@ svg { flex-shrink: 0; display: block; }
   width: 100%;
   height: 100%;
 }
-.scene { z-index: -1; overflow: hidden; pointer-events: none; background: #202d3e; }
+.scene {
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #202d3e;
+  --sky: #08111d54;
+  --ridge: #08111d3d;
+}
+.scene:has(.forest[data-active="true"]) { --sky: #08111d9c; }
 .scene img {
   object-fit: cover;
   opacity: 0;
@@ -64,7 +72,8 @@ svg { flex-shrink: 0; display: block; }
 .scene img[data-active="true"] { opacity: 1; }
 .scene::after {
   content: '';
-  /* Neutral scrim protects contrast over the sunlit snow. taste-skill-ignore */ background: linear-gradient(to bottom, #08111d54, #08111d18 23%, #08111d3d 47%, #08111d33 72%, #060e1b99);
+  /* Keep text legible over the snow and fog. */
+  background: linear-gradient(to bottom, var(--sky), #08111d18 23%, var(--ridge) 47%, #08111d33 72%, #060e1b99); /* taste-skill-ignore */
 }
 .edge {
   display: flex;
@@ -191,8 +200,8 @@ nav .tool svg { transform: rotate(-90deg); }
   align-self: end;
   padding-block: 32px max(env(safe-area-inset-bottom), clamp(28px, 4.8vh, 64px));
 }
-.scenes { gap: 24px; }
-.scene-name { display: grid; gap: 5px; line-height: 1.22; }
+.scenes { gap: 16px; }
+.scene-name { display: grid; gap: 5px; line-height: 1.22; min-width: 7.5rem; }
 .scene-name span { font-weight: 550; font-size: 1.07rem; letter-spacing: -0.015em; }
 .scene-name small { font-size: 0.8125rem; color: #ffffffd9; }
 .arrows { gap: 8px; }
@@ -225,6 +234,7 @@ nav .tool svg { transform: rotate(-90deg); }
 }
 
 @media (max-aspect-ratio: 3/2) {
+  .scene:has(.alpine[data-active="true"]) { --ridge: #08111d66; }
   .scene .alpine { object-position: 15% center; }
   .scene .coast { object-position: 80% center; }
   .clock { font-size: min(21vw, 23dvh); }
@@ -250,7 +260,7 @@ nav .tool svg { transform: rotate(-90deg); }
   .timer { margin-block: 0 64px; }
   .bottom { padding-bottom: max(env(safe-area-inset-bottom), 25px); }
   .scenes { gap: 14px; }
-  .scene-name { gap: 3px; }
+  .scene-name { gap: 3px; min-width: 6.6rem; }
   .scene-name span { font-size: 0.93rem; }
   .scene-name small { font-size: 0.765rem; }
   .arrows { gap: 6px; }
@@ -260,6 +270,7 @@ nav .tool svg { transform: rotate(-90deg); }
 @media (max-width: 374px) {
   :root { --edge: 16px; }
   .scenes { gap: 9px; }
+  .scene-name { min-width: 6rem; }
   .scene-name span { font-size: 0.84rem; }
   .tools { gap: 2px; }
   .modes button { padding-inline: 11px; }

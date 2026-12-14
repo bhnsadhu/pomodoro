@@ -49,7 +49,7 @@ async function updateLocal(action?: Action): Promise<AppState> {
     return state;
   };
 
-  // A browser preview may be open in multiple tabs. Web Locks prevents a stale
+  // The timer may be open in multiple tabs. Web Locks prevents a stale
   // tab from overwriting a session completed or a task added in another tab.
   return navigator.locks ? navigator.locks.request('pomo-state-update', update) : update();
 }
@@ -108,18 +108,19 @@ function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void refresh();
   });
-  window.setInterval(() => {
-    const state = snapshot.state;
-    if (state?.status === 'running' && state.endsAt !== null && state.endsAt <= Date.now()) {
-      void refresh();
-    }
-  }, 1000);
   void refresh();
 }
 
 export function useAppStore() {
   const current = useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
   useEffect(boot, []);
+  useEffect(() => {
+    const end = current.state?.endsAt;
+    if (end == null) return;
+    // Wake at the deadline. Refocusing also reconciles a suspended tab.
+    const timeout = window.setTimeout(() => void refresh(), Math.max(0, end - Date.now()));
+    return () => clearTimeout(timeout);
+  }, [current.state]);
   return { ...current, dispatch, isExtension, clearError: () => emit(snapshot.state) };
 }
 
