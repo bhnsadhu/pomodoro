@@ -1,17 +1,22 @@
 import AppKit
-import PomoCore
+import PomodoroCore
 import SwiftUI
 
+private let versionLabel = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+    .map { "Pomodoro \($0)" } ?? "Pomodoro"
+
 private enum PanelPage: String, CaseIterable { case focus, tasks, activity, settings }
-private enum PomoColor {
+private enum PomodoroColor {
     static let accent = Color(red: 0.71, green: 0.65, blue: 0.89)
     static func background(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color(red: 0.083, green: 0.087, blue: 0.098) : Color(red: 0.985, green: 0.985, blue: 0.99) }
     static func surface(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color.white.opacity(0.045) : Color.black.opacity(0.035) }
     static func line(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.10) }
 }
 
-struct PomoPanel: View {
-    @ObservedObject var store: PomoStore
+struct PomodoroPanel: View {
+    private static let appIcon = Bundle.main.url(forResource: "AppIcon", withExtension: "icns")
+        .flatMap { NSImage(contentsOf: $0) }
+    @ObservedObject var store: PomodoroStore
     @Environment(\.colorScheme) private var scheme
     @State private var page: PanelPage = .focus
 
@@ -21,7 +26,7 @@ struct PomoPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Rectangle().fill(PomoColor.line(scheme)).frame(height: 1)
+            Rectangle().fill(PomodoroColor.line(scheme)).frame(height: 1)
             Group {
                 switch page {
                 case .focus: focus
@@ -30,13 +35,13 @@ struct PomoPanel: View {
                 case .settings: PreferencesPanel(store: store)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
-            Rectangle().fill(PomoColor.line(scheme)).frame(height: 1)
+            Rectangle().fill(PomodoroColor.line(scheme)).frame(height: 1)
             footer
         }
         .frame(width: 360, height: 528)
-        .background(PomoColor.background(scheme))
+        .background(PomodoroColor.background(scheme))
         .foregroundStyle(.primary)
-        .tint(PomoColor.accent)
+        .tint(PomodoroColor.accent)
         .preferredColorScheme(selectedScheme)
         .overlay(alignment: .bottom) {
             if let message = store.message {
@@ -45,7 +50,7 @@ struct PomoPanel: View {
                     Button { store.message = nil } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .medium)) }.buttonStyle(.plain).accessibilityLabel("Dismiss message")
                 }
                 .padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(PomoColor.line(scheme)))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(PomodoroColor.line(scheme)))
                 .padding(12).padding(.bottom, 40)
             }
         }
@@ -53,8 +58,12 @@ struct PomoPanel: View {
 
     private var header: some View {
         HStack(spacing: 9) {
-            Image(systemName: "timer").font(.system(size: 19, weight: .regular))
-            Text("pomo").font(.system(size: 21, weight: .semibold)).tracking(-0.6)
+            if let icon = Self.appIcon {
+                Image(nsImage: icon).resizable().frame(width: 26, height: 26).accessibilityHidden(true)
+            } else {
+                Image(systemName: "timer").font(.system(size: 19, weight: .regular))
+            }
+            Text("Pomodoro").font(.system(size: 21, weight: .semibold)).tracking(-0.6)
             Spacer()
             if page != .focus {
                 Button { page = .focus } label: { Image(systemName: "arrow.left").font(.system(size: 12, weight: .medium)) }
@@ -66,10 +75,10 @@ struct PomoPanel: View {
                 Button("Activity…") { page = .activity }
                 Button("Settings…") { page = .settings }
                 Divider()
-                Button("About pomo") { store.message = "pomo 1.0 · A private focus timer. Your tasks and sessions stay on this Mac." }
+                Button("About Pomodoro") { store.message = "\(versionLabel) · Your tasks and sessions stay on this Mac." }
                 Button("Source on GitHub") { NSWorkspace.shared.open(URL(string: "https://github.com/bhnsadhu/pomodoro")!) }
                 Divider()
-                Button("Quit pomo") { NSApp.terminate(nil) }.keyboardShortcut("q")
+                Button("Quit Pomodoro") { NSApp.terminate(nil) }.keyboardShortcut("q")
             } label: { Image(systemName: "ellipsis").font(.system(size: 16, weight: .medium)) }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 22).help("More options").accessibilityLabel("More options")
         }.padding(.horizontal, 22).frame(height: 54)
@@ -81,7 +90,7 @@ struct PomoPanel: View {
                 modeButton(.focus, "Focus")
                 modeButton(.shortBreak, "Short break")
                 modeButton(.longBreak, "Long break")
-            }.padding(3).background(PomoColor.surface(scheme), in: RoundedRectangle(cornerRadius: 7))
+            }.padding(3).background(PomodoroColor.surface(scheme), in: RoundedRectangle(cornerRadius: 7))
             Spacer(minLength: 10)
             NativeDial(store: store).frame(width: 230, height: 230)
             Spacer(minLength: 8)
@@ -95,8 +104,8 @@ struct PomoPanel: View {
                     }
                     .frame(width: 152, height: 38)
                     .foregroundStyle(store.state.status == .running ? Color.primary : Color(red: 0.12, green: 0.10, blue: 0.16))
-                    .background(store.state.status == .running ? PomoColor.surface(scheme) : PomoColor.accent, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(PomoColor.line(scheme)))
+                    .background(store.state.status == .running ? PomodoroColor.surface(scheme) : PomodoroColor.accent, in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(PomodoroColor.line(scheme)))
                 }.buttonStyle(PressStyle()).keyboardShortcut(.space, modifiers: [])
                 iconButton("forward.end", "Skip session", action: { store.skip() })
             }
@@ -119,8 +128,8 @@ struct PomoPanel: View {
                     Spacer(minLength: 5)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
                 }.padding(.horizontal, 12).frame(height: 38)
-                    .background(PomoColor.surface(scheme), in: RoundedRectangle(cornerRadius: 7))
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(PomoColor.line(scheme)))
+                    .background(PomodoroColor.surface(scheme), in: RoundedRectangle(cornerRadius: 7))
+                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(PomodoroColor.line(scheme)))
             }.menuStyle(.borderlessButton).menuIndicator(.hidden).help(store.activeTitle ?? "Choose a task for this session")
             }
         }.padding(.horizontal, 22).padding(.vertical, 18)
@@ -130,7 +139,7 @@ struct PomoPanel: View {
         Button { store.mode(mode) } label: {
             Text(title).font(.system(size: 11, weight: .medium)).frame(maxWidth: .infinity).frame(height: 28)
                 .foregroundStyle(store.state.mode == mode ? .primary : .secondary)
-                .background(store.state.mode == mode ? PomoColor.background(scheme) : .clear, in: RoundedRectangle(cornerRadius: 5))
+                .background(store.state.mode == mode ? PomodoroColor.background(scheme) : .clear, in: RoundedRectangle(cornerRadius: 5))
         }.buttonStyle(.plain).accessibilityAddTraits(store.state.mode == mode ? .isSelected : [])
     }
     private func iconButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -139,7 +148,7 @@ struct PomoPanel: View {
     }
     private var footer: some View {
         HStack(spacing: 8) {
-            Circle().fill(PomoColor.accent).frame(width: 4, height: 4)
+            Circle().fill(PomodoroColor.accent).frame(width: 4, height: 4)
             Text("\(store.today.sessions) / \(store.state.preferences.dailyGoal) today").font(.system(size: 10)).foregroundStyle(.secondary)
             Spacer()
             Button { page = page == .settings ? .focus : .settings } label: {
@@ -162,7 +171,7 @@ private struct PressStyle: ButtonStyle {
 }
 
 private struct NativeDial: View {
-    @ObservedObject var store: PomoStore
+    @ObservedObject var store: PomodoroStore
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         ZStack {
@@ -178,12 +187,12 @@ private struct NativeDial: View {
                     context.stroke(path, with: .color(.secondary.opacity(index % 5 == 0 ? 0.45 : 0.2)), lineWidth: 0.8)
                 }
             }
-            Circle().stroke(PomoColor.line(scheme), lineWidth: 1.5).padding(19)
-            Circle().trim(from: 0, to: store.progress).stroke(store.state.mode == .focus ? PomoColor.accent : Color(red: 0.52, green: 0.69, blue: 0.63), style: StrokeStyle(lineWidth: 1.7, lineCap: .round)).rotationEffect(.degrees(-90)).padding(19)
+            Circle().stroke(PomodoroColor.line(scheme), lineWidth: 1.5).padding(19)
+            Circle().trim(from: 0, to: store.progress).stroke(store.state.mode == .focus ? PomodoroColor.accent : Color(red: 0.52, green: 0.69, blue: 0.63), style: StrokeStyle(lineWidth: 1.7, lineCap: .round)).rotationEffect(.degrees(-90)).padding(19)
             GeometryReader { geometry in
                 let radius = geometry.size.width / 2 - 19
                 let angle = store.progress * .pi * 2
-                Circle().fill(store.state.mode == .focus ? PomoColor.accent : Color(red: 0.52, green: 0.69, blue: 0.63))
+                Circle().fill(store.state.mode == .focus ? PomodoroColor.accent : Color(red: 0.52, green: 0.69, blue: 0.63))
                     .frame(width: 5, height: 5)
                     .position(x: geometry.size.width / 2 + sin(angle) * radius, y: geometry.size.height / 2 - cos(angle) * radius)
             }.accessibilityHidden(true)
@@ -199,7 +208,7 @@ private struct NativeDial: View {
 }
 
 private struct TasksPanel: View {
-    @ObservedObject var store: PomoStore
+    @ObservedObject var store: PomodoroStore
     @Environment(\.colorScheme) private var scheme
     @State private var title = ""
     var body: some View {
@@ -210,7 +219,7 @@ private struct TasksPanel: View {
                 Image(systemName: "plus").font(.system(size: 12)).foregroundStyle(.secondary)
                 TextField("Add a task…", text: $title).textFieldStyle(.plain).font(.system(size: 13)).onSubmit { add() }
                 Button(action: { add() }) { Image(systemName: "arrow.up").font(.system(size: 11, weight: .semibold)) }.buttonStyle(.plain).disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityLabel("Add task")
-            }.padding(12).background(PomoColor.surface(scheme), in: RoundedRectangle(cornerRadius: 7))
+            }.padding(12).background(PomodoroColor.surface(scheme), in: RoundedRectangle(cornerRadius: 7))
             if store.state.tasks.isEmpty {
                 Spacer()
                 VStack(spacing: 12) {
@@ -228,7 +237,7 @@ private struct TasksPanel: View {
                                 Button { store.selectTask(task.id) } label: {
                                     VStack(alignment: .leading, spacing: 5) {
                                         Text(task.title).font(.system(size: 12)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                                        if task.id == store.state.activeTaskID { Text("Selected").font(.system(size: 10)).foregroundStyle(PomoColor.accent) }
+                                        if task.id == store.state.activeTaskID { Text("Selected").font(.system(size: 10)).foregroundStyle(PomodoroColor.accent) }
                                     }.frame(maxWidth: .infinity, alignment: .leading)
                                 }.buttonStyle(.plain)
                             }.padding(.vertical, 14).contextMenu {
@@ -266,7 +275,7 @@ private struct TasksPanel: View {
 }
 
 private struct ActivityPanel: View {
-    @ObservedObject var store: PomoStore
+    @ObservedObject var store: PomodoroStore
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         ScrollView {
@@ -287,8 +296,8 @@ private struct ActivityPanel: View {
                             VStack(spacing: 9) {
                                 Text(value.minutes == 0 ? "—" : "\(value.minutes)m").font(.system(size: 9)).foregroundStyle(.secondary)
                                 ZStack(alignment: .bottom) {
-                                    RoundedRectangle(cornerRadius: 3).fill(PomoColor.surface(scheme))
-                                    RoundedRectangle(cornerRadius: 3).fill(Calendar.current.isDateInToday(value.date) ? PomoColor.accent : Color.secondary.opacity(0.55)).frame(height: max(2, 82 * Double(value.minutes) / Double(maximum)))
+                                    RoundedRectangle(cornerRadius: 3).fill(PomodoroColor.surface(scheme))
+                                    RoundedRectangle(cornerRadius: 3).fill(Calendar.current.isDateInToday(value.date) ? PomodoroColor.accent : Color.secondary.opacity(0.55)).frame(height: max(2, 82 * Double(value.minutes) / Double(maximum)))
                                 }.frame(height: 82)
                                 Text(value.date, format: .dateTime.weekday(.narrow)).font(.system(size: 10)).foregroundStyle(.secondary)
                             }.frame(maxWidth: .infinity)
@@ -332,7 +341,7 @@ private struct ActivityPanel: View {
 }
 
 private struct PreferencesPanel: View {
-    @ObservedObject var store: PomoStore
+    @ObservedObject var store: PomodoroStore
     @State private var confirmClear = false
     var body: some View {
         ScrollView {
@@ -366,7 +375,7 @@ private struct PreferencesPanel: View {
                     Spacer()
                     Button("Clear history", role: .destructive) { confirmClear = true }.buttonStyle(.plain).font(.system(size: 11)).disabled(store.state.sessions.isEmpty)
                 }
-                Text("pomo 1.0.1").font(.system(size: 10)).foregroundStyle(.secondary).padding(.top, 5)
+                Text(versionLabel).font(.system(size: 10)).foregroundStyle(.secondary).padding(.top, 5)
             }.padding(22)
         }.alert("Clear session history?", isPresented: $confirmClear) {
             Button("Keep history", role: .cancel) { }

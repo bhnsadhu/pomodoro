@@ -1,5 +1,5 @@
 ---
-name: pomo browser workspace
+name: Pomodoro browser workspace
 description: A compact timer workspace with graphite surfaces, precise typography, and a lavender dial.
 colors:
   light-bg: "#fafafa"
@@ -96,7 +96,7 @@ components:
     padding: "24px 20px"
 ---
 
-# Design System: pomo browser workspace
+# Design System: Pomodoro browser workspace
 
 ## Overview
 

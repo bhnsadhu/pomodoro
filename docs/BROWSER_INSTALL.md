@@ -1,16 +1,16 @@
-# Install pomo
+# Install Pomodoro
 
-pomo is an unpacked Chrome extension. It has not been published to the Chrome Web Store. The included Manifest V3 build targets Chrome 120 or later; it cannot be loaded into Safari.
+Pomodoro is an unpacked extension for Chrome 120 or later. The Manifest V3 build is unavailable in the Chrome Web Store and Safari.
 
 ## Use the prepared build
 
-If you have the project folder, use its `dist` directory. If you have `release/pomo-chrome.zip`, extract the archive into a permanent folder first. The folder you choose must contain `manifest.json` directly inside it.
+If you have the project folder, use its `dist` directory. If you have `release/pomodoro-chrome.zip`, extract the archive into a permanent folder first. The folder you choose must contain `manifest.json` directly inside it.
 
 1. Open `chrome://extensions` in Chrome.
 2. Turn on **Developer mode** in the upper-right corner.
 3. Select **Load unpacked** and choose `dist` or the extracted archive folder.
-4. Open Chrome's extensions menu and pin **pomo** to the toolbar.
-5. Select pomo's icon to start a session. Select **Your workspace** to manage tasks, see activity, and adjust settings.
+4. Open Chrome's extensions menu and pin **Pomodoro** to the toolbar.
+5. Select Pomodoro's icon to start a session. Select **Your workspace** to manage tasks, see activity, and adjust settings.
 
 Keep the unpacked folder in place. Chrome loads the extension from that folder.
 
@@ -31,7 +31,7 @@ This creates:
 | Output | Use |
 | --- | --- |
 | `dist/` | Load this folder directly into Chrome. |
-| `release/pomo-chrome.zip` | Extract and load on another computer. |
+| `release/pomodoro-chrome.zip` | Extract and load on another computer. |
 | `release/INSTALL.md` | A copy of these instructions. |
 
 If `zip` is unavailable, run `npm run build` and load `dist` directly. No environment variables, accounts, or API keys are required.
@@ -48,20 +48,20 @@ Settings changes save automatically. New durations apply immediately to an idle 
 
 In **Settings**, turn on desktop notifications to request Chrome's notification permission. Notifications are optional. Chrome and your operating system must also allow notifications for them to appear.
 
-**Completion chime** plays while a pomo view is visible after you have interacted with its audio controls or started the timer. It does not keep an audio player running after all pomo views close. The same setting allows system notification sound where the operating system supports it.
+**Completion chime** plays while the popup or workspace is visible after you have used the audio controls or started the timer. Closing both views stops audio playback. The same setting allows system notification sound where the operating system supports it.
 
-The toolbar badge displays rounded-up minutes while running and a pause mark while paused. It refreshes periodically; open pomo for the precise countdown.
+The toolbar badge displays rounded-up minutes while running and a pause mark while paused. Open Pomodoro for the precise countdown.
 
 ## When you close a view or your computer sleeps
 
-The installed extension uses browser alarms, so closing the popup or workspace does not stop a running timer. Chrome may delay an alarm, especially while your computer sleeps. pomo uses the saved deadline to recover when Chrome runs again.
+The installed extension uses browser alarms, so closing the popup or workspace does not stop a running timer. Chrome may delay an alarm, especially while your computer sleeps. Pomodoro uses the saved deadline to recover when Chrome runs again.
 
-Recovery records the one focus session that elapsed. It does not fill the time away with extra sessions. If automatic starts are enabled, the next interval starts when pomo resumes processing.
+Recovery records the one focus session that elapsed. It does not fill the time away with extra sessions. If automatic starts are enabled, the next interval starts when Pomodoro resumes processing.
 
 ## Preview without installing
 
 ```bash
-npm run dev
+npm run dev:extension
 ```
 
 Open the local address printed by Vite. The preview stores its own data in that browser origin and needs a tab open to process timer transitions. Reopening it reconciles the saved deadline. Desktop notifications require the installed extension.
@@ -70,9 +70,9 @@ Preview data and extension data are separate. Neither syncs to other browsers or
 
 ## Update and keep your data
 
-Build again with `npm run package`, then select pomo's **Reload** button at `chrome://extensions`. Keep using the same unpacked folder. You can export a JSON copy of your tasks, settings, and session history using **Export data** in Settings before updating.
+Build again with `npm run package`, then select Pomodoro's **Reload** button at `chrome://extensions`. Keep using the same unpacked folder. You can export a JSON copy of your tasks, settings, and session history using **Export data** in Settings before updating.
 
-The export is a readable archive; there is no import screen yet. Removing the extension or clearing its data can erase your local history. pomo retains up to 100 tasks and the latest 2,000 completed focus sessions.
+Pomodoro saves your export as `pomodoro-data.json`. There is no import screen yet. Removing the extension or clearing its data can erase your local history. Pomodoro retains up to 100 tasks and the latest 2,000 completed focus sessions.
 
 ## Keyboard controls
 
@@ -85,4 +85,4 @@ The export is a readable archive; there is no import screen yet. Removing the ex
 
 Timer shortcuts do not run while you are typing or using an input control.
 
-[Privacy](PRIVACY.md) · [Architecture](ARCHITECTURE.md) · [Source](https://github.com/bhnsadhu/pomodoro)
+[Privacy](PRIVACY.md) · [Architecture](BROWSER_ARCHITECTURE.md) · [Source](https://github.com/bhnsadhu/pomodoro)

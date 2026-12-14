@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "pomo — Focus workspace",
-  "short_name": "pomo",
+  "name": "Pomodoro — Focus workspace",
+  "short_name": "Pomodoro",
   "version": "1.0.1",
   "description": "A focused Pomodoro timer with tasks, session history, and a shared popup and workspace. Private, offline, and distraction-free.",
   "minimum_chrome_version": "120",
@@ -9,7 +9,7 @@
   "optional_permissions": ["notifications"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": {
-    "default_title": "pomo — Focus timer",
+    "default_title": "Pomodoro — Focus timer",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
   },

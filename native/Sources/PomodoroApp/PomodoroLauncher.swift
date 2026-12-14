@@ -1,19 +1,19 @@
 import AppKit
 import Combine
 import Foundation
-import PomoCore
+import PomodoroCore
 import SwiftUI
 
 @main
 @MainActor
-struct PomoLauncher {
+struct PomodoroLauncher {
     static func main() {
         let application = NSApplication.shared
         if let flag = CommandLine.arguments.firstIndex(of: "--render-preview"), CommandLine.arguments.count > flag + 1 {
             application.setActivationPolicy(.prohibited)
             let path = CommandLine.arguments[flag + 1]
-            let store = PomoStore(preview: true)
-            let view = NSHostingView(rootView: PomoPanel(store: store).environment(\.colorScheme, .dark))
+            let store = PomodoroStore(preview: true)
+            let view = NSHostingView(rootView: PomodoroPanel(store: store).environment(\.colorScheme, .dark))
             let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 360, height: 528), styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: .darkAqua)
@@ -41,15 +41,15 @@ struct PomoLauncher {
             return
         }
         application.setActivationPolicy(.accessory)
-        let delegate = PomoAppDelegate()
+        let delegate = PomodoroAppDelegate()
         application.delegate = delegate
         withExtendedLifetime(delegate) { application.run() }
     }
 }
 
 @MainActor
-final class PomoAppDelegate: NSObject, NSApplicationDelegate {
-    private let store = PomoStore()
+final class PomodoroAppDelegate: NSObject, NSApplicationDelegate {
+    private let store = PomodoroStore()
     private var statusItem: NSStatusItem?
     private let popover = NSPopover()
     private var subscriptions = Set<AnyCancellable>()
@@ -66,16 +66,16 @@ final class PomoAppDelegate: NSObject, NSApplicationDelegate {
         item.autosaveName = autosaveName
         statusItem = item
         if let button = item.button {
-            let image = NSImage(systemSymbolName: "timer", accessibilityDescription: "pomo")
+            let image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Pomodoro")
             image?.isTemplate = true; image?.size = NSSize(width: 17, height: 17)
             button.image = image; button.imagePosition = .imageLeading
             button.target = self; button.action = #selector(togglePopover)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.setAccessibilityLabel("pomo focus timer")
+            button.setAccessibilityLabel("Pomodoro focus timer")
         }
         popover.behavior = .transient
         popover.animates = false
-        popover.contentViewController = NSHostingController(rootView: PomoPanel(store: store))
+        popover.contentViewController = NSHostingController(rootView: PomodoroPanel(store: store))
         store.$now.combineLatest(store.$state).sink { [weak self] now, state in self?.updateStatus(state: state, now: now) }.store(in: &subscriptions)
         updateStatus()
         if let flag = CommandLine.arguments.firstIndex(of: "--diagnose-menu-bar"), CommandLine.arguments.count > flag + 1 {
@@ -112,10 +112,10 @@ final class PomoAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func updateStatus(state: PomoCore.FocusState? = nil, now: Date? = nil) {
+    private func updateStatus(state: PomodoroCore.FocusState? = nil, now: Date? = nil) {
         let value = state ?? store.state
         let date = now ?? store.now
-        let time = PomoStore.format(value.remaining(at: date))
+        let time = PomodoroStore.format(value.remaining(at: date))
         let label = value.mode == .focus ? "Focus" : value.mode == .shortBreak ? "Short break" : "Long break"
         guard let button = statusItem?.button else { return }
         let title = value.preferences.showCountdown && value.status != .idle ? " \(time)" : ""
@@ -123,7 +123,7 @@ final class PomoAppDelegate: NSObject, NSApplicationDelegate {
             .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium),
             .foregroundColor: NSColor.labelColor,
         ])
-        button.toolTip = "pomo · \(label) · \(time)\(value.status == .paused ? " · Paused" : "")"
+        button.toolTip = "Pomodoro · \(label) · \(time)\(value.status == .paused ? " · Paused" : "")"
         if let scheme = appearance(value.preferences.appearance) { popover.appearance = NSAppearance(named: scheme) } else { popover.appearance = nil }
     }
 
@@ -155,7 +155,7 @@ final class PomoAppDelegate: NSObject, NSApplicationDelegate {
         let reset = NSMenuItem(title: "Reset timer", action: #selector(resetTimer), keyEquivalent: "")
         reset.target = self; menu.addItem(reset)
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit pomo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quit Pomodoro", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem?.menu = menu
         statusItem?.button?.performClick(nil)
         statusItem?.menu = nil

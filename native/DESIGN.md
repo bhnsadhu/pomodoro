@@ -1,6 +1,6 @@
 # Native design
 
-pomo is a menu-bar utility. Its primary screen contains a mode selector, one readable timer, and a Start/Pause action. Tasks and Activity live in the more menu. Settings is a labeled footer action. There is no onboarding or account step.
+Pomodoro is a menu-bar utility. Its primary screen contains a mode selector, one readable timer, and a Start/Pause action. Tasks and Activity live in the more menu. Settings is a labeled footer action. There is no onboarding or account step.
 
 - The popover is 360 × 528 points, with a 54-point header and 42-point footer.
 - Typography uses the macOS system family and SF Symbols. Timer digits are light, monospaced numerals; labels use 10–13-point system text.

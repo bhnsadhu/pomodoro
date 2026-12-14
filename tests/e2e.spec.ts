@@ -55,8 +55,11 @@ function worstCaseState(now = Date.now()): AppState {
 test.describe('workspace', () => {
   test('runs, pauses, and restores the same timer after reload', async ({ page }) => {
     await page.goto('/');
+    await expect(page).toHaveTitle('Pomodoro — Focus workspace');
+    await expect(page.getByText('Pomodoro', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Start focus', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await expect(page).toHaveTitle(/ · Focus — Pomodoro$/);
     const running = await readWebState(page);
     expect(running.status).toBe('running');
     expect(running.endsAt).toBeGreaterThan(Date.now());
@@ -163,7 +166,7 @@ test.describe('workspace', () => {
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export data', exact: true }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('pomo-data.json');
+    expect(download.suggestedFilename()).toBe('pomodoro-data.json');
     const exported = JSON.parse(await readFile((await download.path())!, 'utf8'));
     expect(exported.tasks[0].title).toBe('Keep this task');
     expect(exported.sessions).toHaveLength(1);
@@ -321,6 +324,10 @@ async function dispatchExtension(page: Page, action: Action): Promise<AppState> 
 extensionTest.describe('installed extension', () => {
   extensionTest('keeps a single timer across popup close and workspace open', async ({ extension }) => {
     const { page, context, id } = extension;
+    await expect(page).toHaveTitle('Pomodoro — Focus timer');
+    expect(await page.evaluate(() => chrome.runtime.getManifest().short_name)).toBe('Pomodoro');
+    await expect(page.locator('.popup-header .brand-mark')).toHaveJSProperty('complete', true);
+    expect(await page.locator('.popup-header .brand-mark').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     const running = await dispatchExtension(page, { type: 'start' });
     expect(running.status).toBe('running');
     const alarm = await page.evaluate(() => chrome.alarms.get('pomo-deadline'));

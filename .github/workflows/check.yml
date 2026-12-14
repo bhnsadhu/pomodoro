@@ -21,7 +21,7 @@ jobs:
       - run: npm run package
       - uses: actions/upload-artifact@v4
         with:
-          name: pomo-chrome
+          name: pomodoro-chrome
           path: release/
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -41,5 +41,5 @@ jobs:
       - run: bash scripts/build-mac.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: pomo-macos
-          path: release/pomo-macos.zip
+          name: pomodoro-macos
+          path: release/pomodoro-macos.zip

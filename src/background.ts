@@ -24,7 +24,7 @@ function enqueue<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 function reportFailure(error: unknown) {
-  console.warn('pomo could not update its timer.', error);
+  console.warn('Pomodoro could not update its timer.', error);
 }
 
 function formatTime(milliseconds: number) {
@@ -41,7 +41,7 @@ async function updateBadge(state: AppState, now: number) {
     chrome.action.setBadgeText({ text }),
     chrome.action.setBadgeBackgroundColor({ color: state.mode === 'focus' ? '#7D6AA8' : '#598B80' }),
     chrome.action.setTitle({
-      title: `pomo · ${MODE_NAMES[state.mode]} · ${formatTime(left)}${state.status === 'paused' ? ' · Paused' : ''}`,
+      title: `Pomodoro · ${MODE_NAMES[state.mode]} · ${formatTime(left)}${state.status === 'paused' ? ' · Paused' : ''}`,
     }),
   ]);
 }
@@ -142,7 +142,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 
   void enqueue(() => updateState(request.type === 'POMO_ACTION' ? request.action as Action : undefined))
     .then(state => sendResponse({ state }))
-    .catch(() => sendResponse({ error: 'pomo could not save this change. Please try again.' }));
+    .catch(() => sendResponse({ error: 'Pomodoro could not save this change. Please try again.' }));
   return true;
 });
 

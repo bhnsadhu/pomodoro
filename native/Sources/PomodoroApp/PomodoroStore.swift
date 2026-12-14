@@ -1,13 +1,13 @@
 import AppKit
 import Combine
 import Foundation
-import PomoCore
+import PomodoroCore
 import ServiceManagement
 import UniformTypeIdentifiers
 import UserNotifications
 
 @MainActor
-final class PomoStore: ObservableObject {
+final class PomodoroStore: ObservableObject {
     @Published private(set) var state: FocusState
     @Published private(set) var now = Date()
     @Published var message: String?
@@ -15,12 +15,14 @@ final class PomoStore: ObservableObject {
     private let defaults: UserDefaults
     private let preview: Bool
     private var clock: Timer?
-    private let storageKey = "pomo.native.workspace.v1"
+    // Keep saved workspaces and pending reminders compatible across app renames.
+    private static let storageKey = "pomo.native.workspace.v1"
+    private static let reminderID = "pomo-completion"
 
     init(preview: Bool = false, defaults: UserDefaults = .standard) {
         self.preview = preview
         self.defaults = defaults
-        self.state = preview ? FocusState() : FocusState.restore(from: defaults.data(forKey: "pomo.native.workspace.v1"), at: Date())
+        self.state = preview ? FocusState() : FocusState.restore(from: defaults.data(forKey: Self.storageKey), at: Date())
         guard !preview else { return }
         loginEnabled = SMAppService.mainApp.status == .enabled
         tick()
@@ -92,8 +94,8 @@ final class PomoStore: ObservableObject {
 
     private func persist() {
         guard !preview else { return }
-        do { defaults.set(try JSONEncoder().encode(state), forKey: storageKey) }
-        catch { message = "Couldn’t save your workspace. Try restarting pomo." }
+        do { defaults.set(try JSONEncoder().encode(state), forKey: Self.storageKey) }
+        catch { message = "Couldn’t save your workspace. Try restarting Pomodoro." }
     }
 
     func requestNotifications(_ enabled: Bool) {
@@ -103,7 +105,7 @@ final class PomoStore: ObservableObject {
             do {
                 let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
                 preferences { $0.notifications = allowed }
-                if !allowed { message = "Allow pomo in System Settings → Notifications to receive alerts." }
+                if !allowed { message = "Allow Pomodoro in System Settings → Notifications to receive alerts." }
             } catch { message = "Notifications couldn’t be enabled. Check System Settings." }
         }
     }
@@ -111,13 +113,13 @@ final class PomoStore: ObservableObject {
     private func scheduleNotification() {
         guard !preview else { return }
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: ["pomo-completion"])
+        center.removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
         guard state.status == .running, state.preferences.notifications, let deadline = state.endsAt else { return }
         let content = UNMutableNotificationContent()
         content.title = state.mode == .focus ? "Focus complete" : "Break complete"
         content.body = state.mode == .focus ? "Your focus interval is complete. Take a moment to recharge." : "Ready for your next focus session?"
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, deadline.timeIntervalSinceNow), repeats: false)
-        let request = UNNotificationRequest(identifier: "pomo-completion", content: content, trigger: trigger)
+        let request = UNNotificationRequest(identifier: Self.reminderID, content: content, trigger: trigger)
         center.add(request) { _ in }
     }
 
@@ -125,15 +127,15 @@ final class PomoStore: ObservableObject {
         do {
             if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             loginEnabled = SMAppService.mainApp.status == .enabled
-            if enabled && !loginEnabled { message = "Allow pomo in System Settings → Login Items to finish enabling it." }
-        } catch { message = "Couldn’t update launch at login. Keep pomo in Applications and try again." }
+            if enabled && !loginEnabled { message = "Allow Pomodoro in System Settings → Login Items to finish enabling it." }
+        } catch { message = "Couldn’t update launch at login. Keep Pomodoro in Applications and try again." }
     }
 
     func exportData() {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "pomo-workspace.json"
-        panel.title = "Export pomo workspace"
+        panel.nameFieldStringValue = "pomodoro-workspace.json"
+        panel.title = "Export Pomodoro workspace"
         panel.begin { [weak self] result in
             guard result == .OK, let url = panel.url, let self else { return }
             do {

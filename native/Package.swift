@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "pomo",
+    name: "Pomodoro",
     platforms: [.macOS(.v13)],
-    products: [.executable(name: "pomo", targets: ["PomoApp"])],
+    products: [.executable(name: "Pomodoro", targets: ["PomodoroApp"])],
     targets: [
-        .target(name: "PomoCore"),
-        .executableTarget(name: "PomoApp", dependencies: ["PomoCore"]),
-        .testTarget(name: "PomoCoreTests", dependencies: ["PomoCore"]),
+        .target(name: "PomodoroCore"),
+        .executableTarget(name: "PomodoroApp", dependencies: ["PomodoroCore"]),
+        .testTarget(name: "PomodoroCoreTests", dependencies: ["PomodoroCore"]),
     ]
 )

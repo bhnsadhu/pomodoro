@@ -1,6 +1,6 @@
-# pomo architecture
+# Pomodoro architecture
 
-pomo ships one React interface as a full workspace and a compact extension popup. A pure TypeScript model owns the timer rules. The extension service worker owns persistence and timer transitions; a browser-only store provides a local development preview.
+Pomodoro ships one React interface as a full workspace and a compact extension popup. A pure TypeScript model owns the timer rules. The extension service worker saves timer state and handles transitions. A browser-only store supports the local development preview.
 
 ## Extension data flow
 
@@ -22,7 +22,7 @@ flowchart TD
   Engine --> Device
 ```
 
-The UI sends `POMO_GET_STATE` or `POMO_ACTION` messages. The worker returns the saved state, and `chrome.storage.onChanged` keeps other open pomo views current. No server participates in this flow.
+The UI sends `POMO_GET_STATE` or `POMO_ACTION` messages. The worker returns the saved state, and `chrome.storage.onChanged` keeps other open Pomodoro views current. No server participates in this flow.
 
 ## Timer model
 
@@ -101,7 +101,7 @@ An open preview checks expired deadlines every second and when focus or visibili
 
 Vite builds `index.html`, `popup.html`, and the background entry. The worker is emitted at `background.js` to match the manifest. All extension assets are bundled locally under a self-only script policy. The extension requests no host permissions and installs no content scripts.
 
-`npm run package` builds the application and archives `dist` as `release/pomo-chrome.zip`. Build outputs are ignored by Git. No hosted service or deployment credentials are required.
+`npm run package` builds the application and archives `dist` as `release/pomodoro-chrome.zip`. Build outputs are ignored by Git. No hosted service or deployment credentials are required.
 
 ## Verification
 

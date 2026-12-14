@@ -1,6 +1,12 @@
-# pomo privacy
+# Pomodoro privacy
 
-pomo is a local Pomodoro timer. It has no account system, backend, analytics, advertising, or tracking SDKs.
+Pomodoro keeps your tasks and session history on your device. There are no user accounts, ads, analytics or tracking SDKs.
+
+## Website
+
+Your browser requests the website, fonts and landscape images from Vercel. The timer saves your tasks, sessions, preferences, volume and selected landscape in local storage. Soundscapes play locally using Web Audio. Pomodoro never includes your task or session data in the link you share.
+
+Settings lets you export a JSON copy of your workspace. Clearing site data removes local records. If you enable notifications, the browser asks for permission to display completion alerts.
 
 ## Native macOS app
 
@@ -8,7 +14,7 @@ The app stores your timer state, tasks, preferences, and completed focus session
 
 The app does not upload this data or sync it to other devices. It does not read your browsing history, inspect other apps, or request Accessibility or Screen Recording permission.
 
-Optional notifications use macOS local notifications. Permission is requested only when you enable notifications in pomo. The operating system controls where alerts appear. Launch at login is also optional and changes only when you choose it in the app; building or copying the app does not register a login item.
+Optional notifications use macOS local notifications. Permission is requested only when you enable notifications in Pomodoro. The operating system controls where alerts appear. Launch at login is also optional and changes only when you choose it in the app. Building or copying the app does not register a login item.
 
 Export opens a save dialog and writes a JSON copy to the location you choose. It does not upload the file. Clearing history removes completed sessions while keeping tasks and preferences. Removing the app bundle does not automatically erase its saved macOS preferences.
 
@@ -28,8 +34,8 @@ The browser version can export a JSON copy to your device. You can delete indivi
 
 ## Separate workspaces
 
-The macOS app, Chrome extension, and browser preview each have separate storage. They do not share or sync tasks, settings, or history. There is no server backup or import flow.
+The website, macOS app, Chrome extension and browser preview each have separate storage. They do not share or sync tasks, settings, or history. There is no server backup or import flow.
 
 ## External links
 
-Opening the repository or another external link leaves pomo and is subject to the destination's privacy practices.
+Opening the repository or another external link leaves Pomodoro and is subject to the destination's privacy practices.

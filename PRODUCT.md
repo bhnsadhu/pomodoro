@@ -6,7 +6,7 @@ Native macOS menu-bar application, with an optional Chromium browser companion a
 
 ## Purpose
 
-pomo helps an individual focus on one task for a timed session, pause for breaks, and review completed sessions. No account or hosted backend is required.
+Pomodoro helps an individual focus on one task for a timed session, pause for breaks, and review completed sessions. No account or hosted backend is required.
 
 ## Scope
 
@@ -14,7 +14,7 @@ The primary deliverable is a native menu-bar Pomodoro utility, clarified by the 
 
 ## Constraints
 
-The user requested autonomous implementation, headless verification without screen control, and commits pushed to main at coherent checkpoints. The visual direction combines Linear’s graphite palette and hierarchy with Apple’s native system typography and controls. The product is named pomo. The timer must survive popup closure and worker suspension. It requests no access to page contents or browsing history. Data stays in the current browser profile.
+The user requested autonomous implementation, headless verification without screen control, and commits pushed to main at coherent checkpoints. The visual direction combines Linear’s graphite palette and hierarchy with Apple’s native system typography and controls. The product is named Pomodoro. The timer must survive popup closure and worker suspension. It requests no access to page contents or browsing history. Data stays in the current browser profile.
 
 ## Evidence
 

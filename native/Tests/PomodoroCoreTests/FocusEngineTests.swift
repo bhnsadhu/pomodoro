@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import PomoCore
+@testable import PomodoroCore
 
 @Suite("Focus engine")
 struct FocusEngineTests {
