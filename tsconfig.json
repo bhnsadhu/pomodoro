@@ -10,7 +10,7 @@
     "noEmit": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "types": ["vite/client", "chrome", "node"]
+    "types": ["vite/client", "node"]
   },
-  "include": ["src", "web", "vite.config.ts", "playwright.config.ts", "tests"]
+  "include": ["src", "vite.config.ts", "playwright.config.ts", "tests"]
 }

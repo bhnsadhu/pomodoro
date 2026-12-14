@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
 import type { AppState } from '../src/lib/model';
-
-test.use({ baseURL: 'http://127.0.0.1:4181' });
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -21,7 +20,7 @@ test.describe('static previews', () => {
 
   test('publishes a complete share card without JavaScript', async ({ page, request }) => {
     const canonical = 'https://pomodoro.bhanusadhu.com/';
-    const image = new URL('pomodoro-alpenglow.jpg', canonical);
+    const image = new URL('alpenglow.jpg', canonical);
     await page.goto('/');
     await expect(page).toHaveTitle(/^Pomodoro\b/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
@@ -239,4 +238,89 @@ test('the longest time fits a small phone and changing scenes keeps the arrows i
     expect(await next.boundingBox()).toEqual(position);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
+});
+
+test('the browser tab reports the countdown and stays still when paused', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 5, 15, 12) });
+  await page.goto('/');
+  await expect(page).toHaveTitle('Pomodoro');
+  await page.clock.pauseAt(new Date(2026, 5, 15, 12, 1));
+  await button(page, 'Start focus').click();
+  await expect(page).toHaveTitle('25:00 · Focus · Pomodoro');
+  await page.clock.runFor(1000);
+  await expect(page).toHaveTitle('24:59 · Focus · Pomodoro');
+  await button(page, 'Pause').click();
+  await expect(page).toHaveTitle('24:59 · Paused · Pomodoro');
+  await page.clock.fastForward(60_000);
+  await expect(page).toHaveTitle('24:59 · Paused · Pomodoro');
+  await button(page, 'Reset timer').click();
+  await expect(page).toHaveTitle('Pomodoro');
+});
+
+test('export preserves task text and clearing history requires confirmation', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  const title = 'Review “雪” & <trail> "notes"';
+  await button(page, 'Tasks').click();
+  const input = page.getByRole('textbox', { name: 'Add a task' });
+  await input.fill(title);
+  await input.press('Enter');
+  await expect(page.getByRole('dialog').getByText(title, { exact: true })).toBeVisible();
+  await closeDialog(page);
+  await button(page, 'Start focus').click();
+  await expect(button(page, 'Pause')).toBeVisible();
+  await page.clock.fastForward(25 * 60_000 + 1000);
+  await expect(button(page, 'Start break')).toBeVisible();
+
+  await button(page, 'Settings').click();
+  const pending = page.waitForEvent('download');
+  await button(page, 'Export data').click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe('pomodoro.json');
+  const archive = JSON.parse(await readFile(await download.path(), 'utf8'));
+  expect(archive).toMatchObject({ tasks: [{ title }], sessions: [{ taskTitle: title, durationMs: 1_500_000 }] });
+
+  const clear = button(page, 'Clear history');
+  await clear.click();
+  await button(page, 'Keep history').click();
+  expect((await savedState(page)).sessions).toEqual(archive.sessions);
+  await clear.click();
+  await expect(button(page, 'Keep history')).toBeVisible();
+  await clear.click();
+  await expect(clear).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole('timer')).toBeVisible();
+  expect(await savedState(page)).toMatchObject({ tasks: archive.tasks, settings: archive.settings, sessions: [] });
+});
+
+test('a malformed local save recovers to a usable timer', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('pomo-state')) localStorage.setItem('pomo-state', '{"version":1,');
+  });
+  await page.goto('/');
+  await expect(page.getByRole('timer')).toHaveText('25:00');
+  expect(await savedState(page)).toMatchObject({ status: 'idle', tasks: [], sessions: [] });
+  await button(page, 'Start focus').click();
+  await expect(button(page, 'Pause')).toBeVisible();
+  await page.reload();
+  await expect(button(page, 'Pause')).toBeVisible();
+});
+
+test('simultaneous additions in two tabs retain both tasks', async ({ page, context }) => {
+  const tabs = [page, await context.newPage()];
+  const titles = ['Map the route', 'Check the forecast'];
+  const inputs = await Promise.all(tabs.map(async (tab, i) => {
+    await tab.goto('/');
+    await button(tab, 'Tasks').click();
+    const input = tab.getByRole('textbox', { name: 'Add a task' });
+    await input.fill(titles[i]);
+    return input;
+  }));
+  await Promise.all(inputs.map(input => input.press('Enter')));
+  for (const tab of tabs) {
+    const list = tab.getByRole('list', { name: 'Open tasks' });
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    for (const title of titles) await expect(list.getByText(title, { exact: true })).toBeVisible();
+  }
+  expect(new Set((await savedState(page)).tasks.map(task => task.id)).size).toBe(2);
 });

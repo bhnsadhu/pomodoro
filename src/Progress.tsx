@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, ChevronRight, Circle, CircleCheck, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { dateKey, weekStats, type Action, type AppState, type Task } from '../src/lib/model';
+import { dateKey, weekStats, type Action, type AppState, type Task } from './lib/model';
 import './progress.css';
 
 type Props = { state: AppState; dispatch: (action: Action) => Promise<void> };

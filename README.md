@@ -1,149 +1,145 @@
-# pomo
+# Pomodoro
 
-**A Pomodoro timer in your Mac menu bar, with tasks and local session history.**
+**A focus timer for writing, studying and coding, with mountain views, nature sounds and a log of time spent on each task.**
 
-**[Download for macOS →](https://github.com/bhnsadhu/pomodoro/releases/latest/download/pomo-macos.zip)** · Apple silicon · macOS 13 or later
+**[Try it → pomodoro.bhanusadhu.com](https://pomodoro.bhanusadhu.com)** · No account or installation needed.
 
-[Installation and source build](docs/INSTALL.md)
-
-<p align="center">
-  <img src="docs/screenshots/native-dark.png" width="360" alt="pomo's native macOS panel in dark mode, with focus and break controls, a circular timer, a start button, and today's progress">
-</p>
-
-The native panel is rendered from the app's SwiftUI view. A separate [browser companion](docs/BROWSER.md) is included for Chrome.
+![Pomodoro ready for 25 minutes of focus over the sunlit peaks of Mont Blanc.](docs/screenshots/pomodoro.jpg)
 
 ## The problem
 
-Focus sessions often span multiple apps. The countdown needs to stay within reach while the work stays in front. Opening a large dashboard just to pause a timer adds another interruption.
+You check off “Draft” with a minute left on the clock. “Send” moves to the top of your list and the timer rings. Which task gets those 25 minutes?
 
-pomo places the countdown and its controls in the macOS menu bar. Tasks, breaks, and a local record of completed sessions support the same small loop.
-
-**The goal: start a session, return to your work, and check progress without changing apps.**
+**The goal is to start work in one click and know where the time went without keeping a separate log.**
 
 ## How it works
 
-1. **Open the menu bar panel.** Choose focus, a short break, or a long break.
-2. **Choose a task, if you want.** Open Tasks from the more menu, or start focusing immediately.
-3. **Start focusing.** Close the panel and keep working. The menu bar can show the time remaining.
-4. **Take the next break.** Completed focus sessions count toward your daily goal and long-break cycle.
-5. **Adjust your rhythm.** Change durations, appearance, sound, notification preferences, or launch at login.
+1. **Press Start** or hit <kbd>Space</kbd> for 25 minutes of focus. Add a task before you start or while the clock runs.
+2. **Set the scene.** Switch between Mont Blanc, Olympic Forest and the Pacific Coast. Pair any view with wind, rain or waves, or keep it quiet.
+3. **Take a break.** The timer offers 5 minutes between sessions and 15 after every fourth session. Adjust the lengths and automatic starts in Settings.
+4. **Open Activity** to see today’s goal, the last seven days of focus time and the tasks behind each session.
 
-The initial rhythm is **25 / 5 / 15 minutes**, with a long break after **4** completed focus sessions. Automatic starts and notifications are off until enabled.
+![Pomodoro in dark mode, starting a session, switching landscapes, pausing and resetting the timer.](docs/screenshots/demo.gif)
 
 ## Product decisions
 
-| Decision | Trade-off |
+| Decision | Cost and benefit |
 | --- | --- |
-| Native menu bar app with a compact panel | Keeps controls near the work; there is no Dock window to discover. A right-click menu provides quick actions and Quit. |
-| Local storage with no accounts | Removes setup and server costs; history does not sync across Macs or the browser companion. |
-| Absolute timer deadlines | Recovers elapsed time after sleep or relaunch; a computer cannot deliver a timely alert while it is asleep. |
-| Completion-based progress | Only finished focus intervals count; resetting or skipping unfinished work does not increase totals. |
-| Optional notifications and login startup | Leaves system behavior under the user's control; both features require an explicit setting change. |
+| Start with an empty task list | You can begin immediately. Sessions without a task have a duration but no description. |
+| Fade secondary controls | They’re harder to spot at rest. A tap, mouse movement or keypress brings them back. Pause stays visible. |
+| Count only finished intervals | Resetting at minute 24 loses those minutes. Every entry in Activity represents a full session. |
+| Start breaks manually by default | Each break takes an extra click, so a late start still gives you the full break. |
+| Save work in this browser | Tasks stay on your device. Clearing site data removes the history, so Settings includes a JSON export. |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-  subgraph Interface[Native interface]
+  subgraph input["Web timer"]
     direction LR
-    M[Menu bar item] ~~~ P[SwiftUI panel]
+    a["Start or pause"] ~~~ b["Deadline"] ~~~ c["Tab reopens"]
   end
-  subgraph Logic[Local state]
+  subgraph update["State update"]
     direction LR
-    S[Main actor store] --> E[Focus engine]
+    d["Read saved state"] --> e["Check elapsed time"] --> f["Apply action"]
   end
-  subgraph System[macOS services]
+  subgraph result["Browser"]
     direction LR
-    D[User preferences] ~~~ N[Local notifications] ~~~ L[Login item]
+    g["Save changes locally"] --> h["Refresh timer and Activity"]
   end
-  Interface --> Logic
-  Logic --> System
+  input --> update --> result
 ```
 
-The app runs entirely on the Mac. Foundation owns the timer rules; AppKit supplies the menu bar item and popover; SwiftUI renders the panel. [Architecture details](docs/ARCHITECTURE.md) describe persistence, wake recovery, and the independent browser implementation.
+Vercel serves static files. The browser runs the [timer model](src/lib/model.ts), stores sessions in `localStorage` and synthesizes stereo [soundscapes](src/lib/soundscapes.ts) with Web Audio.
+
+When several tabs are open, the [store](src/lib/store.ts) uses Web Locks where available to take turns updating the saved timer. A storage event tells the other tabs to read the latest state.
 
 ## Hard problems
 
-**Keeping time when the interface stops updating.** The engine stores an absolute deadline and derives the display from it. Pausing stores the remainder; resuming creates a new deadline. A late wake completes one elapsed interval and starts the next from wake time, avoiding an invented chain of sessions. See [FocusEngine.swift](native/Sources/PomoCore/FocusEngine.swift).
+**Giving the right task credit.** The first version looked up the selected task when the timer rang. Replaying the opening example credited “Send” with **25 minutes**. The [model](src/lib/model.ts) now saves the task when you start. The same replay gives “Draft” all **25 minutes**, even after the list advances. You can still switch tasks explicitly.
 
-**Keeping session attribution stable.** Starting a focus interval captures its task title. Completing or deleting that task can select another task for later work without changing which task receives the current interval. Explicit selection can change that attribution. The engine retains the copied title with the completed session.
+**Ending a session between ticks.** The [store](src/lib/store.ts) once checked for completion every second. In a simulation starting **250 ms** after polling began, the break began **750 ms** late. Scheduling one callback for the deadline removed that delay in the simulation. Suspended tabs can still wake late, so the [clock](src/useTimer.ts) refreshes on return.
 
-**Recovering useful local data.** Stored data is decoded and normalized before use. Preferences are bounded, malformed records are discarded, duplicate IDs are removed, and missing or unusable deadlines return to a valid state. Task titles are trimmed at grapheme boundaries, preserving composed emoji and accented text.
-
-**Packaging an actual menu bar application.** SwiftPM produces the executable; the [macOS build script](scripts/build-mac.sh) adds the app bundle, icon sizes, menu bar metadata, and local code signature. The archive contains a `.app` that can live in the user's Applications folder.
+**Recovering after sleep.** Automatic starts could fill a day’s history while a laptop sleeps. The [recovery test](src/lib/model.test.ts) jumps ahead **24 hours**. The timer records **1** session at its original deadline and starts a fresh break on wake.
 
 ## Results
 
-The **27 native engine tests** cover deadlines, pause/resume, late wake, long-break cadence, task attribution, preference changes, corrupted storage, Unicode titles, and retention limits. The macOS bundle is built in release mode and checked with `plutil` and `codesign`.
+| Check | What happened |
+| --- | --- |
+| Live site with a simulated clock | **4** focus sessions, **3** short breaks and **1** long break produced **100 minutes** of focus. All four entries survived a reload. |
+| [Timer tests](src/lib/model.test.ts) | **42** Vitest tests passed, including changes to a running timer, malformed storage and sessions crossing midnight. |
+| [Website tests](tests/website.spec.ts) | **13** Playwright tests passed. They cover link previews, changes across tabs, keyboard controls and phone layouts down to **320 pixels** wide. |
+| Automated accessibility | axe found **0** violations across the timer and the Settings, Tasks, Activity and Soundscapes panels in the tested states. |
 
-The browser companion has **42 model tests** and **20 browser tests**, including real extension alarms, service-worker restarts, simultaneous writes, and persistence after closing the popup. Its automated accessibility scans report **0 WCAG A/AA violations** across Focus, Activity, and Settings in both themes.
+![Activity in dark mode showing the daily goal, chart of the last seven days and a completed focus session.](docs/screenshots/activity.jpg)
 
-Browser stress tests exercise **100 tasks**, **2,000 sessions**, **120-minute timers**, long multilingual titles, and layouts down to **320px**, plus the viewport equivalent of **200% zoom**. A clipped narrow-screen layout was found and fixed by removing the grid's implicit minimum width.
-
-The native panel is rendered offscreen for visual inspection. Operating-system notification delivery, login-item prompts, and long-term productivity outcomes are not established by those checks.
+These tests don’t measure whether the scenery helps people concentrate or return for another session.
 
 ## How it was built
 
-1. **Timer rules.** Separate clock calculations from rendering, with explicit state transitions and deterministic tests.
-2. **Browser companion.** Add a local workspace, extension popup, serialized worker, and recovery checks.
-3. **Interface refinement.** Use restrained surfaces, readable type, keyboard feedback, and light and dark appearances.
-4. **Native application.** Build a Foundation engine and a SwiftUI panel hosted from the macOS menu bar.
-5. **Packaging and verification.** Assemble the native bundle, render the real panel without opening a window, and package both distribution formats.
+1. **Timer rules.** A TypeScript model separated the clock from the interface so tests could simulate a whole day in one step.
+2. **Task history.** Saving the task with each session fixed the draft example above.
+3. **Scenery and sound.** The browser layers filtered noise and short impacts to create the sound of rain on leaves. It never needs to download an audio track.
+4. **Focus view.** The landscape fills the screen behind the clock. Tasks and Activity open in panels.
+5. **Phone layout.** Fixed arrow positions keep the scene controls steady as place names change.
 
 ## Tech stack
 
 | Layer | Technology |
 | --- | --- |
-| Native interface | SwiftUI, AppKit, SF Symbols |
-| Native state | Swift 6, Foundation, Codable, UserDefaults |
-| macOS integration | UserNotifications, ServiceManagement |
-| Native build and tests | Swift Package Manager, Swift Testing, codesign |
-| Browser companion | React, TypeScript, Vite, Manifest V3 |
-| Browser verification | Vitest, Playwright, axe-core |
-| Services | None; no database or hosted runtime |
+| Website | React, TypeScript, CSS, Web Audio |
+| Storage across tabs | Web Locks where available, localStorage and storage events |
+| Images | WebP landscapes, Sharp for icons and Playwright for the link preview |
+| Testing | Vitest, Playwright, axe |
+| Build and hosting | Vite, Vercel |
 
 ## Run it locally
 
+Use Node.js 22.12 or newer and npm.
+
 ```bash
-# Install the icon renderer and browser development dependencies.
+# Install the locked dependencies
 npm ci
 
-# Check the native timer engine.
-swift test --package-path native
+# Start the website, then open the local URL printed by Vite
+npm run dev
 
-# Create release/pomo.app and release/pomo-macos.zip without launching.
-./scripts/build-mac.sh
-
-# Verify the browser companion.
+# In a second terminal, check types and timer behavior
 npm run check
+
+# Test the website in Chromium
+npx playwright install chromium
 npm run test:e2e
 
-# Build the optional Chrome extension archive.
-npm run package
+# Rebuild the icons and link preview after changing the artwork
+npm run art
+
+# Build and preview the production website
+npm run build
+npm run preview
 ```
 
-No environment variables or API keys are needed. The native script builds for the current Mac's architecture and applies an ad-hoc signature. It does not register a login item or change system security settings.
+No API keys or environment variables are required. [Vercel](vercel.json) runs `npm run build` and publishes the static files in `dist/`.
 
 ## Project structure
 
 ```text
-native/                     Swift package for the macOS app
-  Sources/PomoCore/          Timer engine and serializable state
-  Sources/PomoApp/           Menu bar, panel, and system integrations
-  Tests/PomoCoreTests/       Deterministic native engine tests
-scripts/build-mac.sh         Native bundle and archive builder
-src/                        Browser workspace and extension runtime
-tests/                      Browser and installed-extension checks
-public/                     Extension manifest and shared icon
-release/                    Generated apps and archives, ignored by Git
-docs/                       Installation, architecture, privacy, screenshots
+index.html                Page metadata, icons and link preview
+public/scenes/            Landscape images
+src/main.tsx              Timer, landscapes and keyboard controls
+src/useTimer.ts           Display clock, chime and notifications
+src/Progress.tsx          Tasks, daily goals and session history
+src/Settings.tsx          Preferences and data export
+src/lib/model.ts          Timer rules and daily totals
+src/lib/store.ts          Saved state and updates across tabs
+src/lib/soundscapes.ts    Stereo wind, rain and surf
+tests/website.spec.ts     Browser tests
 ```
 
-## What's next
+## What’s next
 
-- The local macOS build is ad-hoc signed, without Developer ID signing or notarization.
-- Native, extension, and preview workspaces remain separate; there is no sync or import flow.
-- Retention is bounded to **100 tasks** and **2,000 completed sessions** per workspace.
-- Verify notification and login behavior across supported macOS versions, then gather real-use feedback on the focus loop.
+* **Restoring a workspace.** Pomodoro can export a workspace but can’t import it yet. A restore preview could flag duplicate sessions before merging them.
+* **Background alerts.** The chime needs an open tab. Test how long notifications take when a phone or laptop wakes.
+* **Accessibility.** Check how screen readers announce the switch from focus to a break.
 
-[Install](docs/INSTALL.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md) · [Browser companion](docs/BROWSER.md)
+[Privacy and local storage](docs/PRIVACY.md)

@@ -1,6 +1,6 @@
 import { AudioLines, CloudRain, Pause, Play, Volume1, Volume2, VolumeX, Waves, Wind } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { SoundscapePlayer, type Soundscape } from '../src/lib/soundscapes';
+import { SoundscapePlayer, type Soundscape } from './lib/soundscapes';
 import { Sheet } from './Sheet';
 
 const tracks = [

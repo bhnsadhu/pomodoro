@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Check, ChevronRight, Download, Github, Keyboard, Monitor, Moon, Sun } from 'lucide-react';
-import type { Action, AppState, Settings as Preferences } from '../src/lib/model';
+import type { Action, AppState, Settings as Preferences } from './lib/model';
 import { chime, enableChime } from './useTimer';
 
 const lengths = [
@@ -37,7 +37,7 @@ function exportData(state: AppState) {
   const data = JSON.stringify({ exportedAt: new Date().toISOString(), ...state }, null, 2);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  a.download = 'pomodoro-data.json';
+  a.download = 'pomodoro.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

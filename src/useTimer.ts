@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { remainingMs, type AppState } from '../src/lib/model';
+import { remainingMs, type AppState } from './lib/model';
 
 export function formatClock(ms: number) {
   const seconds = Math.ceil(ms / 1000);
@@ -31,7 +31,7 @@ export function useClock(state: AppState) {
   const clock = formatClock(remainingMs(state, time));
   useEffect(() => {
     const phase = state.status === 'paused' ? 'Paused' : state.mode === 'focus' ? 'Focus' : 'Break';
-    document.title = state.status === 'idle' ? 'Pomodoro — Focus timer' : `${clock} · ${phase} — Pomodoro`;
+    document.title = state.status === 'idle' ? 'Pomodoro' : `${clock} · ${phase} · Pomodoro`;
   }, [clock, state.mode, state.status]);
   return clock;
 }

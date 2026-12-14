@@ -1,21 +1,15 @@
-# Product
+# Pomodoro
 
-## Platform
+[Pomodoro](https://pomodoro.bhanusadhu.com/) is a focus timer that runs in your browser. You can start immediately. Choosing a task, changing the view and playing nature sounds are optional.
 
-Native macOS menu-bar application, with an optional Chromium browser companion and local web preview.
+## Focus and breaks
 
-## Purpose
+A focus session lasts 25 minutes by default. Between sessions the timer offers a 5 minute break. Every fourth session earns a 15 minute break. Settings lets you change these durations and decide whether breaks and focus sessions start automatically.
 
-Pomodoro helps an individual focus on one task for a timed session, pause for breaks, and review completed sessions. No account or hosted backend is required.
+Activity records completed focus sessions. Pausing preserves the time left. Resetting or skipping a session adds nothing to your history. Finishing a task during a session keeps that task associated with the session.
 
-## Scope
+## What persists
 
-The primary deliverable is a native menu-bar Pomodoro utility, clarified by the user’s macOS menu-bar reference. The implementation includes a compact toolbar popup, full workspace, local tasks, daily goals, session history, configurable schedules, optional desktop notifications, and export. The stack was delegated: React, TypeScript, and Vite.
+The website stores the deadline in your browser. Returning after a reload or sleep reconciles the clock with the elapsed time. When a device has been asleep for several intervals, the timer records only the session that was running.
 
-## Constraints
-
-The user requested autonomous implementation, headless verification without screen control, and commits pushed to main at coherent checkpoints. The visual direction combines Linear’s graphite palette and hierarchy with Apple’s native system typography and controls. The product is named Pomodoro. The timer must survive popup closure and worker suspension. It requests no access to page contents or browsing history. Data stays in the current browser profile.
-
-## Evidence
-
-Timer and integration checks live alongside the source. Screenshots show the running product. No real-user adoption, retention, or productivity outcomes have been measured. The macOS app is locally signed and distributed as an app bundle. The companion is an unpacked browser build. Neither has a store listing.
+Your tasks, settings and history stay in the current browser profile. [Privacy and local storage](docs/PRIVACY.md) covers export and deletion.

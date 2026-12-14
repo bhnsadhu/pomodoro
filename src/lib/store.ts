@@ -2,7 +2,6 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { createInitialState, hydrateState, reconcile, reduce, type Action, type AppState } from './model';
 
 const STORAGE_KEY = 'pomo-state';
-export const isExtension = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
 
 type Snapshot = { state: AppState | null; error: string | null };
 let snapshot: Snapshot = { state: null, error: null };
@@ -54,22 +53,11 @@ async function updateLocal(action?: Action): Promise<AppState> {
   return navigator.locks ? navigator.locks.request('pomo-state-update', update) : update();
 }
 
-async function updateExtension(action?: Action): Promise<AppState> {
-  const response = await chrome.runtime.sendMessage(
-    action ? { type: 'POMO_ACTION', action } : { type: 'POMO_GET_STATE' },
-  ) as { state?: unknown; error?: string } | undefined;
-  if (response?.error) throw new Error(response.error);
-  if (!response?.state) throw new Error('Pomodoro could not connect to its timer. Reopen the extension to try again.');
-  const state = hydrateState(response.state, Date.now());
-  emit(state);
-  return state;
-}
-
 async function refresh() {
   if (refreshPending) return;
   refreshPending = true;
   try {
-    await serialize(() => isExtension ? updateExtension() : updateLocal());
+    await serialize(() => updateLocal());
   } catch (error) {
     fail(error);
   } finally {
@@ -79,7 +67,7 @@ async function refresh() {
 
 async function dispatch(action: Action): Promise<void> {
   try {
-    await serialize(() => isExtension ? updateExtension(action) : updateLocal(action));
+    await serialize(() => updateLocal(action));
   } catch (error) {
     fail(error);
   }
@@ -93,17 +81,9 @@ function subscribe(listener: () => void) {
 function boot() {
   if (started) return;
   started = true;
-  if (isExtension) {
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'local' && changes[STORAGE_KEY]) {
-        emit(hydrateState(changes[STORAGE_KEY].newValue, Date.now()));
-      }
-    });
-  } else {
-    window.addEventListener('storage', event => {
-      if (event.key === STORAGE_KEY || event.key === null) void refresh();
-    });
-  }
+  window.addEventListener('storage', event => {
+    if (event.key === STORAGE_KEY || event.key === null) void refresh();
+  });
   window.addEventListener('focus', () => void refresh());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void refresh();
@@ -121,13 +101,5 @@ export function useAppStore() {
     const timeout = window.setTimeout(() => void refresh(), Math.max(0, end - Date.now()));
     return () => clearTimeout(timeout);
   }, [current.state]);
-  return { ...current, dispatch, isExtension, clearError: () => emit(snapshot.state) };
-}
-
-export async function openWorkspace(): Promise<void> {
-  if (isExtension) {
-    await chrome.tabs.create({ url: chrome.runtime.getURL('index.html') });
-  } else {
-    window.open(new URL('index.html', window.location.href), '_blank', 'noopener,noreferrer');
-  }
+  return { ...current, dispatch, clearError: () => emit(snapshot.state) };
 }

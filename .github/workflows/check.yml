@@ -1,4 +1,4 @@
-name: Check and package
+name: Check website
 on:
   push:
     branches: [main]
@@ -18,28 +18,8 @@ jobs:
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - run: npm run package
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pomodoro-chrome
-          path: release/
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-test-results
+          name: Browser test results
           path: test-results/
-  native:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: swift test --package-path native
-      - run: bash scripts/build-mac.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pomodoro-macos
-          path: release/pomodoro-macos.zip

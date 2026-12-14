@@ -2,8 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 
-const out = 'web/public';
-const mark = (await readFile('web/peak.svg', 'utf8')).trim();
+const out = 'public';
+const mark = (await readFile('src/peak.svg', 'utf8')).trim();
 const icon = (radius, margin) => mark
   .replace('viewBox=', 'width="64" height="64" viewBox=')
   .replace('>\n', `>
@@ -14,7 +14,6 @@ const icon = (radius, margin) => mark
 
 const favicon = icon(14, 1);
 await writeFile(`${out}/favicon.svg`, favicon);
-await writeFile('public/icon.svg', icon(14, 4));
 
 function render(svg, size) {
   return sharp(Buffer.from(svg), { density: 1152 }).resize(size, size).png();
@@ -74,7 +73,7 @@ try {
   <header>${mark}POMODORO</header>
   <main>25<span>:</span>00</main>`);
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: `${out}/pomodoro-alpenglow.jpg`, type: 'jpeg', quality: 91 });
+  await page.screenshot({ path: `${out}/alpenglow.jpg`, type: 'jpeg', quality: 91 });
 } finally {
   await browser.close();
 }

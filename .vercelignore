@@ -2,8 +2,6 @@
 .impeccable
 release
 dist
-dist-web
-native
 test-results
 playwright-report
 docs

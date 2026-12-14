@@ -8,10 +8,7 @@ playwright-report/
 .env*
 !.env.example
 
-native/.build/
-native/.swiftpm/
 .impeccable/review/
 
 .taste-skill/
-dist-web/
 .vercel/
