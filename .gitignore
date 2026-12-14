@@ -11,3 +11,7 @@ playwright-report/
 native/.build/
 native/.swiftpm/
 .impeccable/review/
+
+.taste-skill/
+dist-web/
+.vercel/

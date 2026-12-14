@@ -16,10 +16,15 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+  webServer: [{
+    command: 'npx vite build && npm run preview:extension -- --host 127.0.0.1 --port 4173 --strictPort',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
     timeout: 120_000,
-  },
+  }, {
+    command: 'npm run build:web && npm run preview -- --port 4181 --strictPort',
+    url: 'http://127.0.0.1:4181',
+    reuseExistingServer: false,
+    timeout: 120_000,
+  }],
 });
