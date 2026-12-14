@@ -31,7 +31,7 @@ export function useClock(state: AppState) {
   const clock = formatClock(remainingMs(state, time));
   useEffect(() => {
     const phase = state.status === 'paused' ? 'Paused' : state.mode === 'focus' ? 'Focus' : 'Break';
-    document.title = state.status === 'idle' ? 'Pomo — Pomodoro timer' : `${clock} · ${phase} — Pomo`;
+    document.title = state.status === 'idle' ? 'Pomodoro — Focus timer' : `${clock} · ${phase} — Pomodoro`;
   }, [clock, state.mode, state.status]);
   return clock;
 }
@@ -86,7 +86,7 @@ export function useCompletion(state: AppState, notify: (message: string) => void
     if (audible) chime();
     if (state.settings.notifications && 'Notification' in window && Notification.permission === 'granted') {
       try {
-        new Notification(message, { tag: 'pomo-session', silent: audible });
+        new Notification(message, { tag: 'pomo-session', icon: '/icon-192.png', silent: audible });
       } catch {
         // Some mobile browsers only support notifications from installed apps.
       }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import sharp from 'sharp';
 import type { AppState } from '../src/lib/model';
 
 test.use({ baseURL: 'http://127.0.0.1:4181' });
@@ -14,6 +15,59 @@ async function closeDialog(page: Page) {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
 }
+
+test.describe('static previews', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('publishes a complete share card without JavaScript', async ({ page, request }) => {
+    const canonical = 'https://pomodoro.bhanusadhu.com/';
+    const image = new URL('pomodoro-alpenglow.jpg', canonical);
+    await page.goto('/');
+    await expect(page).toHaveTitle(/^Pomodoro\b/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+    const tags = {
+      'og:url': canonical, 'og:type': 'website', 'og:title': /^Pomodoro\b/, 'og:description': /\S/,
+      'og:image': image.href, 'og:image:type': 'image/jpeg', 'og:image:width': '1200', 'og:image:height': '630',
+      'og:image:alt': /\S/, 'twitter:card': 'summary_large_image', 'twitter:image': image.href,
+      'twitter:title': /^Pomodoro\b/, 'twitter:description': /\S/, 'twitter:image:alt': /\S/,
+    };
+    for (const [key, value] of Object.entries(tags)) {
+      const attribute = key.startsWith('og:') ? 'property' : 'name';
+      await expect(page.locator(`meta[${attribute}="${key}"]`)).toHaveAttribute('content', value);
+    }
+    const card = await request.get(image.pathname);
+    await expect(card).toBeOK();
+    expect(card.headers()['content-type']).toContain('image/jpeg');
+    expect(await sharp(await card.body()).metadata()).toMatchObject({ format: 'jpeg', width: 1200, height: 630 });
+  });
+
+  test('serves local browser and home screen icons at their advertised sizes', async ({ page, request }) => {
+    await page.goto('/');
+    for (const [rel, file] of [['icon', 'favicon.svg'], ['icon', 'favicon.ico'], ['icon', 'favicon-32.png'],
+      ['apple-touch-icon', 'apple-touch-icon.png'], ['manifest', 'site.webmanifest']]) {
+      await expect(page.locator(`link[rel~="${rel}"][href$="/${file}"]`)).toHaveJSProperty('href', new URL(file, page.url()).href);
+    }
+    const svg = await request.get('/favicon.svg');
+    expect(svg.headers()['content-type']).toContain('image/svg+xml');
+    const ico = await request.get('/favicon.ico');
+    expect((await ico.body()).subarray(0, 4)).toEqual(Buffer.from([0, 0, 1, 0]));
+    const manifest = await (await request.get('/site.webmanifest')).json();
+    expect(manifest.name).toBe('Pomodoro');
+    const icons: [string, number][] = [['/favicon-32.png', 32], ['/apple-touch-icon.png', 180]];
+    for (const size of [192, 512]) {
+      const icon = manifest.icons.find((item: { sizes: string }) => item.sizes === `${size}x${size}`);
+      expect(icon).toMatchObject({ type: 'image/png' });
+      const url = new URL(icon.src, page.url());
+      expect(url.origin).toBe(new URL(page.url()).origin);
+      icons.push([url.pathname, size]);
+    }
+    for (const [path, size] of icons) {
+      const response = await request.get(path);
+      await expect(response).toBeOK();
+      expect(await sharp(await response.body()).metadata(), path).toMatchObject({ format: 'png', width: size, height: size });
+    }
+  });
+});
 
 test('keyboard controls and reload preserve elapsed time until reset', async ({ page }) => {
   await page.clock.install();

@@ -88,13 +88,13 @@ svg { flex-shrink: 0; display: block; }
 .wordmark {
   display: flex;
   align-items: center;
-  gap: 13px;
-  font-size: 1.17rem;
+  gap: 11px;
+  font-size: 1.125rem;
   font-weight: 690;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.145em;
   text-transform: uppercase;
 }
-.wordmark svg { width: 43px; }
+.wordmark img { width: 43px; }
 nav, .tools, .scenes, .arrows, .controls, .cycle, .steps, .modes {
   display: flex;
   align-items: center;
@@ -241,8 +241,8 @@ nav .tool svg { transform: rotate(-90deg); }
 }
 @media (max-width: 740px) {
   :root { --edge: 22px; }
-  .wordmark { font-size: 1rem; gap: 10px; }
-  .wordmark svg { width: 35px; }
+  .wordmark { font-size: 0.9rem; gap: 8px; letter-spacing: 0.13em; }
+  .wordmark img { width: 35px; }
   .top { padding-top: max(env(safe-area-inset-top), 18px); }
   nav, .tools { gap: 4px; }
   nav button, .tools .sound-trigger { min-width: 44px; padding-inline: 0; }
@@ -274,8 +274,8 @@ nav .tool svg { transform: rotate(-90deg); }
   .scene-name span { font-size: 0.84rem; }
   .tools { gap: 2px; }
   .modes button { padding-inline: 11px; }
-  .wordmark { font-size: 0.92rem; }
-  .wordmark svg { width: 30px; }
+  .wordmark { font-size: 0.8rem; gap: 6px; letter-spacing: 0.11em; }
+  .wordmark img { width: 30px; }
 }
 @media (max-height: 570px) {
   .top, .bottom { padding-block: 8px; }

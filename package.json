@@ -1,9 +1,10 @@
 {
-  "name": "pomo-focus",
+  "name": "pomodoro",
   "private": true,
   "version": "1.0.1",
   "type": "module",
   "scripts": {
+    "art": "node scripts/site-art.mjs && node scripts/icons.mjs",
     "dev": "vite --config web/vite.config.ts --host 127.0.0.1",
     "dev:extension": "vite --host 127.0.0.1",
     "build": "npm run build:web && vite build",

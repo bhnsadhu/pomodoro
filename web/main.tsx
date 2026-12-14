@@ -10,6 +10,7 @@ import { enableChime, useClock, useCompletion, useQuietMode } from './useTimer';
 import { Sheet } from './Sheet';
 import { Settings, Shortcuts } from './Settings';
 import { Soundscapes } from './Soundscapes';
+import peak from './peak.svg';
 import './style.css';
 import { Activity, Tasks } from './Progress';
 
@@ -138,11 +139,8 @@ function Timer({ state, dispatch, error, clearError }: Props & {
   return <div className="workspace" data-quiet={quiet} data-theme={state.settings.theme === 'system' ? systemTheme : state.settings.theme}>
     <Landscape scene={scene} />
     <header className="top edge">
-      <h1 className="wordmark" aria-label="Pomo">
-        <svg viewBox="0 0 42 24" fill="currentColor" aria-hidden="true">
-          <path d="M0 24 18 0l6 8-3 4-3-5L6 24zm10 0L27 2l15 22h-6L27 10 16 24zm10 0 7-9 6 9z"/>
-        </svg>
-        Pomo
+      <h1 className="wordmark" aria-label="Pomodoro">
+        <img src={peak} alt="" />Pomodoro
       </h1>
       <nav aria-label="Main navigation">
         <button aria-label="Tasks" title="Tasks" onClick={() => setPanel('Tasks')}>

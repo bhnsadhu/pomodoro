@@ -37,7 +37,7 @@ function exportData(state: AppState) {
   const data = JSON.stringify({ exportedAt: new Date().toISOString(), ...state }, null, 2);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  a.download = 'pomo-data.json';
+  a.download = 'pomodoro-data.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
