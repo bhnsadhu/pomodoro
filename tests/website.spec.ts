@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
 import type { AppState } from '../src/lib/model';
 
+const siteTitle = 'Pomodoro: A Quiet Place to Focus';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 async function savedState(page: Page): Promise<AppState> {
@@ -22,13 +23,13 @@ test.describe('static previews', () => {
     const canonical = 'https://pomodoro.bhanusadhu.com/';
     const image = new URL('alpenglow.jpg', canonical);
     await page.goto('/');
-    await expect(page).toHaveTitle(/^Pomodoro\b/);
+    await expect(page).toHaveTitle(siteTitle);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
     const tags = {
-      'og:url': canonical, 'og:type': 'website', 'og:title': /^Pomodoro\b/, 'og:description': /\S/,
+      'og:url': canonical, 'og:type': 'website', 'og:title': siteTitle, 'og:description': /\S/,
       'og:image': image.href, 'og:image:type': 'image/jpeg', 'og:image:width': '1200', 'og:image:height': '630',
       'og:image:alt': /\S/, 'twitter:card': 'summary_large_image', 'twitter:image': image.href,
-      'twitter:title': /^Pomodoro\b/, 'twitter:description': /\S/, 'twitter:image:alt': /\S/,
+      'twitter:title': siteTitle, 'twitter:description': /\S/, 'twitter:image:alt': /\S/,
     };
     for (const [key, value] of Object.entries(tags)) {
       const attribute = key.startsWith('og:') ? 'property' : 'name';
@@ -243,7 +244,7 @@ test('the longest time fits a small phone and changing scenes keeps the arrows i
 test('the browser tab reports the countdown and stays still when paused', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 5, 15, 12) });
   await page.goto('/');
-  await expect(page).toHaveTitle('Pomodoro');
+  await expect(page).toHaveTitle(siteTitle);
   await page.clock.pauseAt(new Date(2026, 5, 15, 12, 1));
   await button(page, 'Start focus').click();
   await expect(page).toHaveTitle('25:00 · Focus · Pomodoro');
@@ -254,7 +255,7 @@ test('the browser tab reports the countdown and stays still when paused', async 
   await page.clock.fastForward(60_000);
   await expect(page).toHaveTitle('24:59 · Paused · Pomodoro');
   await button(page, 'Reset timer').click();
-  await expect(page).toHaveTitle('Pomodoro');
+  await expect(page).toHaveTitle(siteTitle);
 });
 
 test('export preserves task text and clearing history requires confirmation', async ({ page }) => {
